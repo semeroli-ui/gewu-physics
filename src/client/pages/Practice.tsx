@@ -1,15 +1,18 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowClockwise,
   ArrowRight,
+  BookmarkSimple,
   CheckCircle,
+  DownloadSimple,
   SignOut,
+  Trash,
   XCircle,
 } from '@phosphor-icons/react'
 import Logo from '../components/Logo'
 import ChangePassword from '../components/ChangePassword'
-import { apiGet, apiPost } from '../lib/api'
+import { apiDelete, apiGet, apiPost } from '../lib/api'
 import { useAuth } from '../lib/auth'
 
 interface Kp {
@@ -32,6 +35,10 @@ interface Q {
   explanation: string
   difficulty: number
 }
+interface WrongItem extends Q {
+  wrongCount: number
+  lastWrongAt: string
+}
 
 const TYPE_LABEL: Record<Q['type'], string> = { single: '单选', multiple: '多选', judge: '判断' }
 
@@ -39,6 +46,8 @@ function isCorrect(q: Q, selected: number[]) {
   if (selected.length !== q.answer.length) return false
   return selected.every((i) => q.answer.includes(i))
 }
+
+type View = 'practice' | 'wrong' | 'fav'
 
 export default function Practice() {
   const { user, logout } = useAuth()
@@ -55,6 +64,14 @@ export default function Practice() {
   const [showPwd, setShowPwd] = useState(false)
   const [err, setErr] = useState('')
 
+  // 错题本 / 收藏
+  const [view, setView] = useState<View>('practice')
+  const [wrong, setWrong] = useState<WrongItem[] | null>(null)
+  const [favs, setFavs] = useState<Q[] | null>(null)
+  const [favIds, setFavIds] = useState<Set<number>>(new Set())
+  const [reviewing, setReviewing] = useState(false)
+  const [counts, setCounts] = useState({ wrong: 0, fav: 0 })
+
   const loadKps = useCallback(async () => {
     try {
       const res = await apiGet<{ items: Kp[] }>('/api/knowledge-points')
@@ -65,9 +82,39 @@ export default function Practice() {
     }
   }, [])
 
+  const refreshCounts = useCallback(async () => {
+    try {
+      const s = await apiGet<{ wrongCount: number; favoriteCount: number }>('/api/stats')
+      setCounts({ wrong: s.wrongCount ?? 0, fav: s.favoriteCount ?? 0 })
+    } catch {
+      // 忽略统计刷新失败
+    }
+  }, [])
+
+  const loadWrong = useCallback(async () => {
+    try {
+      const r = await apiGet<{ items: WrongItem[] }>('/api/wrong-book')
+      setWrong(r.items)
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : '加载错题本失败')
+    }
+  }, [])
+
+  const loadFavs = useCallback(async () => {
+    try {
+      const r = await apiGet<{ items: Q[] }>('/api/favorites')
+      setFavs(r.items)
+      setFavIds(new Set(r.items.map((q) => q.id)))
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : '加载收藏失败')
+    }
+  }, [])
+
   useEffect(() => {
     void loadKps()
-  }, [loadKps])
+    void refreshCounts()
+    void loadFavs()
+  }, [loadKps, refreshCounts, loadFavs])
 
   useEffect(() => {
     if (activeId == null) return
@@ -105,7 +152,8 @@ export default function Practice() {
     setSubmitted(true)
     setSession((s) => ({ answered: s.answered + 1, correct: s.correct + (ok ? 1 : 0) }))
     try {
-      await apiPost('/api/practice', { questionId: q.id, correct: ok })
+      await apiPost('/api/practice', { questionId: q.id, correct: ok, selected })
+      void refreshCounts()
     } catch {
       // 记录失败不阻断刷题
     }
@@ -116,6 +164,10 @@ export default function Practice() {
     if (qIndex + 1 >= questions.length) {
       setFinished(true)
       void loadKps()
+      if (reviewing) {
+        void loadWrong()
+        void refreshCounts()
+      }
       return
     }
     setQIndex(qIndex + 1)
@@ -129,6 +181,83 @@ export default function Practice() {
     setSubmitted(false)
     setFinished(false)
     setSession({ answered: 0, correct: 0 })
+  }
+
+  async function toggleFav(questionId: number) {
+    try {
+      const r = await apiPost<{ favorited: boolean }>(`/api/favorites/${questionId}`)
+      setFavIds((prev) => {
+        const next = new Set(prev)
+        if (r.favorited) next.add(questionId)
+        else next.delete(questionId)
+        return next
+      })
+      void refreshCounts()
+      if (view === 'fav') void loadFavs()
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : '收藏操作失败')
+    }
+  }
+
+  async function removeWrong(questionId: number) {
+    try {
+      await apiDelete(`/api/wrong-book/${questionId}`)
+      void loadWrong()
+      void refreshCounts()
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : '移除失败')
+    }
+  }
+
+  function switchView(v: View) {
+    setView(v)
+    setReviewing(false)
+    setErr('')
+    if (v === 'wrong') void loadWrong()
+    if (v === 'fav') void loadFavs()
+  }
+
+  function selectKp(id: number) {
+    setView('practice')
+    setReviewing(false)
+    setActiveId(id)
+  }
+
+  // 错题重做：把错题本当作一轮题目
+  function startReview() {
+    if (!wrong || wrong.length === 0) return
+    setQuestions(wrong.map((w) => ({ ...w })))
+    setQIndex(0)
+    setSelected([])
+    setSubmitted(false)
+    setFinished(false)
+    setSession({ answered: 0, correct: 0 })
+    setReviewing(true)
+  }
+
+  function exitReview() {
+    setReviewing(false)
+    setQuestions(null)
+    setFinished(false)
+    void loadWrong()
+  }
+
+  async function exportCsv() {
+    try {
+      const res = await fetch('/api/practice/export', { credentials: 'include' })
+      if (!res.ok) throw new Error('导出失败，请稍后重试')
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `格物-答题记录-${new Date().toISOString().slice(0, 10)}.csv`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(url)
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : '导出失败')
+    }
   }
 
   async function onLogout() {
@@ -146,6 +275,185 @@ export default function Practice() {
     }
     return Array.from(map.entries())
   }, [kps])
+
+  const tabCls = (on: boolean) =>
+    `press border px-3.5 py-2 text-sm transition ${
+      on ? 'border-accent bg-accent/10 text-accent' : 'border-line2 text-fg/80 hover:border-accent/50 hover:text-fg'
+    }`
+
+  /* ---------- 题目区（刷题与错题重做共用） ---------- */
+  const questionArea: ReactNode = (
+    <>
+      {!questions && (
+        <div className="panel space-y-4 p-6">
+          <div className="skeleton h-4 w-24" />
+          <div className="skeleton h-6 w-3/4" />
+          <div className="skeleton h-11 w-full" />
+          <div className="skeleton h-11 w-full" />
+          <div className="skeleton h-11 w-full" />
+        </div>
+      )}
+
+      {questions && questions.length === 0 && (
+        <div className="panel p-10 text-center">
+          <p className="text-sm text-dim">这个知识点还没有题目，去练练别的吧。</p>
+        </div>
+      )}
+
+      {questions && questions.length > 0 && finished && (
+        <div className="panel p-8 text-center">
+          <div className="font-mono text-[11px] tracking-[0.2em] text-accent uppercase">ROUND COMPLETE</div>
+          <h2 className="mt-3 text-2xl font-semibold">{reviewing ? '错题重做完成' : '本轮完成'}</h2>
+          <p className="mt-2 text-sm text-dim">
+            作答 {session.answered} 题，答对 {session.correct} 题，正确率{' '}
+            <span className="font-mono text-accent">
+              {session.answered ? Math.round((session.correct / session.answered) * 100) : 0}%
+            </span>
+          </p>
+          <div className="mt-7 flex flex-wrap justify-center gap-3">
+            <button
+              onClick={restart}
+              className="press inline-flex items-center gap-2 bg-accent px-5 py-2.5 text-sm font-semibold text-ink"
+            >
+              <ArrowClockwise size={16} /> 再来一轮
+            </button>
+            {reviewing && (
+              <button
+                onClick={exitReview}
+                className="press inline-flex items-center gap-2 border border-line2 px-5 py-2.5 text-sm text-fg transition hover:border-accent/60 hover:text-accent"
+              >
+                返回错题本
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {questions && q && !finished && (
+        <div className="panel p-5 md:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-dim">
+            <div className="flex items-center gap-2">
+              <span className="border border-line2 px-2 py-0.5 font-mono text-[11px] text-fg">
+                {TYPE_LABEL[q.type]}
+              </span>
+              <span>难度</span>
+              <span className="flex gap-[3px]">
+                {[1, 2, 3].map((d) => (
+                  <span key={d} className={`h-[10px] w-[10px] ${d <= q.difficulty ? 'bg-accent' : 'bg-line2'}`} />
+                ))}
+              </span>
+              {reviewing && (
+                <span className="border border-accent/50 px-2 py-0.5 font-mono text-[11px] text-accent">错题重做</span>
+              )}
+            </div>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => toggleFav(q.id)}
+                className={`press inline-flex items-center gap-1 border px-2 py-1 text-[11px] transition ${
+                  favIds.has(q.id)
+                    ? 'border-accent/60 text-accent'
+                    : 'border-line2 text-dim hover:border-accent/50 hover:text-accent'
+                }`}
+              >
+                <BookmarkSimple size={13} weight={favIds.has(q.id) ? 'fill' : 'regular'} />
+                {favIds.has(q.id) ? '已收藏' : '收藏'}
+              </button>
+              <span className="font-mono">
+                {qIndex + 1} / {questions.length}
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-2 h-[3px] w-full bg-line">
+            <div
+              className="h-full bg-accent transition-all"
+              style={{ width: `${Math.round(((qIndex + (submitted ? 1 : 0)) / questions.length) * 100)}%` }}
+            />
+          </div>
+
+          <h2 className="mt-5 text-lg leading-relaxed font-medium md:text-xl">{q.stem}</h2>
+
+          <div className="mt-5 space-y-2.5">
+            {q.options.map((opt, i) => {
+              const picked = selected.includes(i)
+              const isAns = q.answer.includes(i)
+              let cls = 'border-line2 bg-ink text-fg hover:border-accent/50'
+              if (submitted) {
+                if (isAns) cls = 'border-accent bg-accent/10 text-fg'
+                else if (picked) cls = 'border-[#ff6b6b]/70 bg-[#ff6b6b]/10 text-[#ffd0d0]'
+                else cls = 'border-line bg-ink text-dim'
+              } else if (picked) {
+                cls = 'border-accent bg-accent/10 text-fg'
+              }
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  disabled={submitted}
+                  onClick={() => toggle(i)}
+                  className={`press flex w-full items-start gap-3 border px-4 py-3 text-left text-sm transition ${cls} ${
+                    submitted ? 'cursor-default' : ''
+                  }`}
+                >
+                  <span className="font-mono text-xs leading-6 text-dim">{String.fromCharCode(65 + i)}</span>
+                  <span className="leading-6">{opt}</span>
+                  {submitted && isAns && <CheckCircle size={18} className="ml-auto mt-1 shrink-0 text-accent" />}
+                  {submitted && picked && !isAns && (
+                    <XCircle size={18} className="ml-auto mt-1 shrink-0 text-[#ff6b6b]" />
+                  )}
+                </button>
+              )
+            })}
+          </div>
+
+          {q.type === 'multiple' && !submitted && (
+            <p className="mt-3 text-xs text-dim">多选题：选出所有正确选项后提交</p>
+          )}
+
+          {submitted && (
+            <div
+              className={`mt-5 border px-4 py-3 text-sm ${
+                correct
+                  ? 'border-accent/50 bg-accent/10 text-accent'
+                  : 'border-[#ff6b6b]/50 bg-[#ff6b6b]/10 text-[#ff9c9c]'
+              }`}
+            >
+              {correct
+                ? '回答正确。'
+                : `回答错误。正确答案：${q.answer.map((i) => String.fromCharCode(65 + i)).join('、')}`}
+            </div>
+          )}
+
+          {submitted && q.explanation && (
+            <div className="mt-3 border border-line bg-ink p-4">
+              <div className="font-mono text-[11px] tracking-[0.18em] text-dim uppercase">解析</div>
+              <p className="mt-2 text-sm leading-relaxed text-fg/85">{q.explanation}</p>
+            </div>
+          )}
+
+          <div className="mt-6 flex items-center justify-end gap-3">
+            {!submitted ? (
+              <button
+                onClick={submit}
+                disabled={selected.length === 0}
+                className="press inline-flex items-center gap-2 bg-accent px-6 py-2.5 text-sm font-semibold text-ink transition hover:bg-[#62efd3] disabled:cursor-not-allowed disabled:bg-line2 disabled:text-dim"
+              >
+                提交答案
+              </button>
+            ) : (
+              <button
+                onClick={next}
+                className="press inline-flex items-center gap-2 bg-accent px-6 py-2.5 text-sm font-semibold text-ink transition hover:bg-[#62efd3]"
+              >
+                {qIndex + 1 >= questions.length ? (reviewing ? '完成本轮' : '查看本轮结果') : '下一题'}{' '}
+                <ArrowRight size={16} weight="bold" />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </>
+  )
 
   return (
     <div className="min-h-[100dvh] bg-ink text-fg">
@@ -194,12 +502,12 @@ export default function Practice() {
                   <div className="mb-1.5 text-[11px] text-dim">{chapter}</div>
                   <ul className="space-y-1">
                     {items.map((k) => {
-                      const active = k.id === activeId
+                      const active = k.id === activeId && view === 'practice' && !reviewing
                       const pct = k.questionCount ? Math.min(100, Math.round((k.answered / k.questionCount) * 100)) : 0
                       return (
                         <li key={k.id}>
                           <button
-                            onClick={() => setActiveId(k.id)}
+                            onClick={() => selectKp(k.id)}
                             className={`w-full border px-3 py-2 text-left transition ${
                               active
                                 ? 'border-accent/60 bg-accent/10 text-fg'
@@ -228,13 +536,34 @@ export default function Practice() {
 
         {/* 主区域 */}
         <main>
+          {/* 视图切换 + 导出 */}
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <button onClick={() => switchView('practice')} className={tabCls(view === 'practice')}>
+              刷题
+            </button>
+            <button onClick={() => switchView('wrong')} className={tabCls(view === 'wrong')}>
+              错题本{' '}
+              <span className="ml-1 font-mono text-[11px] opacity-80">{counts.wrong}</span>
+            </button>
+            <button onClick={() => switchView('fav')} className={tabCls(view === 'fav')}>
+              收藏 <span className="ml-1 font-mono text-[11px] opacity-80">{counts.fav}</span>
+            </button>
+            <button
+              onClick={exportCsv}
+              className="press ml-auto inline-flex items-center gap-1.5 border border-line2 px-3.5 py-2 text-sm text-dim transition hover:border-accent/60 hover:text-accent"
+            >
+              <DownloadSimple size={15} /> 导出答题记录
+            </button>
+          </div>
+
           {err && (
             <div className="mb-4 border border-[#ff6b6b]/40 bg-[#ff6b6b]/10 px-4 py-3 text-sm text-[#ff9c9c]">
               {err}
             </div>
           )}
 
-          {activeKp && (
+          {/* 刷题模式的知识点头部 */}
+          {view === 'practice' && !reviewing && activeKp && (
             <div className="panel mb-4 p-5 md:p-6">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="border border-line2 px-2 py-0.5 font-mono text-[10px] tracking-widest text-dim uppercase">
@@ -251,147 +580,110 @@ export default function Practice() {
             </div>
           )}
 
-          {/* 题目区 */}
-          {!questions && (
-            <div className="panel space-y-4 p-6">
-              <div className="skeleton h-4 w-24" />
-              <div className="skeleton h-6 w-3/4" />
-              <div className="skeleton h-11 w-full" />
-              <div className="skeleton h-11 w-full" />
-              <div className="skeleton h-11 w-full" />
-            </div>
-          )}
+          {/* 刷题 / 错题重做 */}
+          {(view === 'practice' || reviewing) && questionArea}
 
-          {questions && questions.length === 0 && (
-            <div className="panel p-10 text-center">
-              <p className="text-sm text-dim">这个知识点还没有题目，去练练别的吧。</p>
-            </div>
-          )}
-
-          {questions && questions.length > 0 && finished && (
-            <div className="panel p-8 text-center">
-              <div className="font-mono text-[11px] tracking-[0.2em] text-accent uppercase">ROUND COMPLETE</div>
-              <h2 className="mt-3 text-2xl font-semibold">本轮完成</h2>
-              <p className="mt-2 text-sm text-dim">
-                作答 {session.answered} 题，答对 {session.correct} 题，正确率{' '}
-                <span className="font-mono text-accent">
-                  {session.answered ? Math.round((session.correct / session.answered) * 100) : 0}%
-                </span>
-              </p>
-              <div className="mt-7 flex flex-wrap justify-center gap-3">
-                <button onClick={restart} className="press inline-flex items-center gap-2 bg-accent px-5 py-2.5 text-sm font-semibold text-ink">
-                  <ArrowClockwise size={16} /> 再来一轮
+          {/* 错题本列表 */}
+          {view === 'wrong' && !reviewing && (
+            <div>
+              <div className="panel mb-4 flex flex-wrap items-center justify-between gap-3 p-5">
+                <div>
+                  <h1 className="text-xl font-semibold tracking-tight">错题本</h1>
+                  <p className="mt-1 text-sm text-dim">答错的题会自动进来；重做答对后自动移出。</p>
+                </div>
+                <button
+                  onClick={startReview}
+                  disabled={!wrong || wrong.length === 0}
+                  className="press inline-flex items-center gap-2 bg-accent px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-[#62efd3] disabled:cursor-not-allowed disabled:bg-line2 disabled:text-dim"
+                >
+                  重做全部错题 {wrong ? `（${wrong.length}）` : ''}
                 </button>
               </div>
+
+              {!wrong && <div className="skeleton h-40 w-full" />}
+              {wrong && wrong.length === 0 && (
+                <div className="panel p-10 text-center text-sm text-dim">错题本是空的，继续保持。</div>
+              )}
+
+              <div className="space-y-3">
+                {wrong?.map((w) => (
+                  <div key={w.id} className="panel p-5">
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-dim">
+                      <span className="border border-line2 px-1.5 py-0.5 font-mono text-fg">{TYPE_LABEL[w.type]}</span>
+                      <span className="text-[#ff9c9c]">答错 {w.wrongCount} 次</span>
+                      <div className="ml-auto flex gap-1.5">
+                        <button
+                          onClick={() => toggleFav(w.id)}
+                          className={`press inline-flex items-center gap-1 border px-2 py-1 transition ${
+                            favIds.has(w.id) ? 'border-accent/60 text-accent' : 'border-line2 text-dim hover:text-accent'
+                          }`}
+                        >
+                          <BookmarkSimple size={13} weight={favIds.has(w.id) ? 'fill' : 'regular'} />
+                          {favIds.has(w.id) ? '已收藏' : '收藏'}
+                        </button>
+                        <button
+                          onClick={() => removeWrong(w.id)}
+                          className="press inline-flex items-center gap-1 border border-line2 px-2 py-1 text-dim transition hover:border-[#ff6b6b]/60 hover:text-[#ff9c9c]"
+                        >
+                          <Trash size={13} /> 移出
+                        </button>
+                      </div>
+                    </div>
+                    <div className="mt-2 text-sm leading-relaxed text-fg/90">{w.stem}</div>
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-dim">
+                      {w.options.map((o, i) => (
+                        <span key={i} className={w.answer.includes(i) ? 'text-accent' : ''}>
+                          {String.fromCharCode(65 + i)}. {o}
+                        </span>
+                      ))}
+                    </div>
+                    {w.explanation && (
+                      <div className="mt-2 text-xs leading-relaxed text-dim">解析：{w.explanation}</div>
+                    )}
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 
-          {questions && q && !finished && (
-            <div className="panel p-5 md:p-7">
-              <div className="flex items-center justify-between text-xs text-dim">
-                <div className="flex items-center gap-2">
-                  <span className="border border-line2 px-2 py-0.5 font-mono text-[11px] text-fg">
-                    {TYPE_LABEL[q.type]}
-                  </span>
-                  <span>难度</span>
-                  <span className="flex gap-[3px]">
-                    {[1, 2, 3].map((d) => (
-                      <span
-                        key={d}
-                        className={`h-[10px] w-[10px] ${d <= q.difficulty ? 'bg-accent' : 'bg-line2'}`}
-                      />
-                    ))}
-                  </span>
-                </div>
-                <span className="font-mono">
-                  {qIndex + 1} / {questions.length}
-                </span>
+          {/* 收藏列表 */}
+          {view === 'fav' && (
+            <div>
+              <div className="panel mb-4 p-5">
+                <h1 className="text-xl font-semibold tracking-tight">收藏的题目</h1>
+                <p className="mt-1 text-sm text-dim">刷题时点「收藏」把好题存在这里，随时回看。</p>
               </div>
 
-              <div className="mt-2 h-[3px] w-full bg-line">
-                <div
-                  className="h-full bg-accent transition-all"
-                  style={{ width: `${Math.round(((qIndex + (submitted ? 1 : 0)) / questions.length) * 100)}%` }}
-                />
-              </div>
-
-              <h2 className="mt-5 text-lg leading-relaxed font-medium md:text-xl">{q.stem}</h2>
-
-              <div className="mt-5 space-y-2.5">
-                {q.options.map((opt, i) => {
-                  const picked = selected.includes(i)
-                  const isAns = q.answer.includes(i)
-                  let cls = 'border-line2 bg-ink text-fg hover:border-accent/50'
-                  if (submitted) {
-                    if (isAns) cls = 'border-accent bg-accent/10 text-fg'
-                    else if (picked) cls = 'border-[#ff6b6b]/70 bg-[#ff6b6b]/10 text-[#ffd0d0]'
-                    else cls = 'border-line bg-ink text-dim'
-                  } else if (picked) {
-                    cls = 'border-accent bg-accent/10 text-fg'
-                  }
-                  return (
-                    <button
-                      key={i}
-                      type="button"
-                      disabled={submitted}
-                      onClick={() => toggle(i)}
-                      className={`press flex w-full items-start gap-3 border px-4 py-3 text-left text-sm transition ${cls} ${
-                        submitted ? 'cursor-default' : ''
-                      }`}
-                    >
-                      <span className="font-mono text-xs leading-6 text-dim">{String.fromCharCode(65 + i)}</span>
-                      <span className="leading-6">{opt}</span>
-                      {submitted && isAns && <CheckCircle size={18} className="ml-auto mt-1 shrink-0 text-accent" />}
-                      {submitted && picked && !isAns && (
-                        <XCircle size={18} className="ml-auto mt-1 shrink-0 text-[#ff6b6b]" />
-                      )}
-                    </button>
-                  )
-                })}
-              </div>
-
-              {q.type === 'multiple' && !submitted && (
-                <p className="mt-3 text-xs text-dim">多选题：选出所有正确选项后提交</p>
+              {!favs && <div className="skeleton h-40 w-full" />}
+              {favs && favs.length === 0 && (
+                <div className="panel p-10 text-center text-sm text-dim">还没有收藏题目，刷题时点一下书签图标即可收藏。</div>
               )}
 
-              {submitted && (
-                <div
-                  className={`mt-5 border px-4 py-3 text-sm ${
-                    correct
-                      ? 'border-accent/50 bg-accent/10 text-accent'
-                      : 'border-[#ff6b6b]/50 bg-[#ff6b6b]/10 text-[#ff9c9c]'
-                  }`}
-                >
-                  {correct
-                    ? '回答正确。'
-                    : `回答错误。正确答案：${q.answer.map((i) => String.fromCharCode(65 + i)).join('、')}`}
-                </div>
-              )}
-
-              {submitted && q.explanation && (
-                <div className="mt-3 border border-line bg-ink p-4">
-                  <div className="font-mono text-[11px] tracking-[0.18em] text-dim uppercase">解析</div>
-                  <p className="mt-2 text-sm leading-relaxed text-fg/85">{q.explanation}</p>
-                </div>
-              )}
-
-              <div className="mt-6 flex items-center justify-end gap-3">
-                {!submitted ? (
-                  <button
-                    onClick={submit}
-                    disabled={selected.length === 0}
-                    className="press inline-flex items-center gap-2 bg-accent px-6 py-2.5 text-sm font-semibold text-ink transition hover:bg-[#62efd3] disabled:cursor-not-allowed disabled:bg-line2 disabled:text-dim"
-                  >
-                    提交答案
-                  </button>
-                ) : (
-                  <button
-                    onClick={next}
-                    className="press inline-flex items-center gap-2 bg-accent px-6 py-2.5 text-sm font-semibold text-ink transition hover:bg-[#62efd3]"
-                  >
-                    {qIndex + 1 >= questions.length ? '查看本轮结果' : '下一题'} <ArrowRight size={16} weight="bold" />
-                  </button>
-                )}
+              <div className="space-y-3">
+                {favs?.map((f) => (
+                  <div key={f.id} className="panel p-5">
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-dim">
+                      <span className="border border-line2 px-1.5 py-0.5 font-mono text-fg">{TYPE_LABEL[f.type]}</span>
+                      <div className="ml-auto">
+                        <button
+                          onClick={() => toggleFav(f.id)}
+                          className="press inline-flex items-center gap-1 border border-accent/60 px-2 py-1 text-accent transition hover:border-accent hover:text-fg"
+                        >
+                          <BookmarkSimple size={13} weight="fill" /> 取消收藏
+                        </button>
+                      </div>
+                    </div>
+                    <div className="mt-2 text-sm leading-relaxed text-fg/90">{f.stem}</div>
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-dim">
+                      {f.options.map((o, i) => (
+                        <span key={i} className={f.answer.includes(i) ? 'text-accent' : ''}>
+                          {String.fromCharCode(65 + i)}. {o}
+                        </span>
+                      ))}
+                    </div>
+                    {f.explanation && <div className="mt-2 text-xs leading-relaxed text-dim">解析：{f.explanation}</div>}
+                  </div>
+                ))}
               </div>
             </div>
           )}

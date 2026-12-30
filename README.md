@@ -17,6 +17,9 @@
 | 隐私政策 `/privacy` | 收集哪些信息、用途、D1/KV/R2 存储说明、Cookie 说明、用户权利等 |
 | 服务条款 `/terms` | 服务说明、账号规范、使用规范、免责等 |
 | 学生刷题 `/app` | 左侧知识点列表（含作答进度条），右侧题目卡片：单选 / 多选 / 判断，提交后即时判分、高亮正误、显示解析；每轮结束给出正确率 |
+| 错题本 `/app` → 错题本 | 答错的题自动进入错题本（累计错误次数）；可「重做全部错题」，重做答对后自动移出，也可手动移出或收藏 |
+| 收藏 `/app` → 收藏 | 刷题时点题目右上角「收藏」加入收藏夹，收藏页可随时回看题目与解析、取消收藏 |
+| 导出答题记录 `/app` → 导出答题记录 | 一键下载 CSV（含 BOM，Excel 直接打开）：时间、知识点、题型、题目、我的选择、正确答案、结果 |
 | 管理员后台 `/admin` | 概览统计、用户管理（查看注册信息 / 重置密码 / 停用启用 / 删除）、知识点卡片增删改、题库增删改（含选项与答案设置）、R2 图片资源上传与删除 |
 | 个人 | 修改密码（学生与管理员均可），修改后旧会话失效并换发新会话 |
 
@@ -161,6 +164,15 @@ npm run deploy
 
 等价于 `vite build && wrangler deploy`。成功后终端会输出 `https://gewu-physics.<你的子域>.workers.dev`。
 
+> 如果数据库是在「错题本 / 收藏」功能之前创建的（已经执行过旧版 schema.sql），再执行一次迁移：
+>
+> ```bash
+> npx wrangler d1 execute gewu-db --remote --file=./db/migrate-002.sql   # 线上
+> npx wrangler d1 execute gewu-db --local  --file=./db/migrate-002.sql   # 本地
+> ```
+>
+> 全新部署直接执行 `npm run db:remote` / `npm run db:local` 即可（schema.sql 已包含这些表）。
+
 ### 5. 首次登录后
 
 1. 打开部署后的地址，用 `admin / Gewu@2026` 登录（记得勾选同意条款）。
@@ -186,7 +198,9 @@ npm run deploy
 | `users` | username、email、password_hash、role、status、agreed_terms、agreed_at、created_at、last_login_at | `role`：user / admin；`status`：active / disabled |
 | `knowledge_points` | name、chapter、summary、formula、sort_order | 知识点卡片 |
 | `questions` | kp_id、type(single/multiple/judge)、stem、options(JSON)、answer(JSON 索引数组)、explanation、difficulty | 题目 |
-| `practice_logs` | user_id、question_id、correct、created_at | 每次作答记录，用于统计掌握度 |
+| `practice_logs` | user_id、question_id、correct、selected、created_at | 每次作答记录（含所选选项），用于统计与 CSV 导出 |
+| `wrong_book` | user_id、question_id、wrong_count、resolved、last_wrong_at | 错题本：答错写入/累计；答对后 `resolved=1`（不再出现在错题本） |
+| `favorites` | user_id、question_id、created_at | 收藏夹 |
 | `assets` | key、name、mime、size、uploaded_by、created_at | R2 文件元信息 |
 
 ## 七、API 一览
@@ -202,7 +216,12 @@ npm run deploy
 | GET | `/api/knowledge-points` | 登录 | 知识点 + 个人作答进度 |
 | GET | `/api/questions?kp=1` | 登录 | 按知识点取题（含答案与解析） |
 | POST | `/api/practice` | 登录 | 提交一条作答记录 |
-| GET | `/api/stats` | 登录 | 个人汇总统计 |
+| GET | `/api/stats` | 登录 | 个人汇总统计（含错题数、收藏数） |
+| GET | `/api/wrong-book` | 登录 | 错题本（`?all=1` 可包含已掌握的题） |
+| DELETE | `/api/wrong-book/:questionId` | 登录 | 从错题本移除 |
+| GET | `/api/favorites` | 登录 | 收藏列表 |
+| POST | `/api/favorites/:questionId` | 登录 | 收藏 / 取消收藏（切换） |
+| GET | `/api/practice/export` | 登录 | 导出个人答题记录 CSV |
 | GET | `/api/admin/overview` | 管理员 | 后台概览 |
 | GET | `/api/admin/users` | 管理员 | 用户列表（`?q=` 搜索） |
 | PATCH | `/api/admin/users/:id/status` | 管理员 | 启用 / 停用 |

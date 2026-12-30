@@ -40,7 +40,26 @@ CREATE TABLE IF NOT EXISTS practice_logs (
   user_id INTEGER NOT NULL,
   question_id INTEGER NOT NULL,
   correct INTEGER NOT NULL,
+  selected TEXT NOT NULL DEFAULT '[]',
   created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS wrong_book (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  question_id INTEGER NOT NULL,
+  wrong_count INTEGER NOT NULL DEFAULT 1,
+  resolved INTEGER NOT NULL DEFAULT 0,
+  last_wrong_at TEXT NOT NULL,
+  UNIQUE(user_id, question_id)
+);
+
+CREATE TABLE IF NOT EXISTS favorites (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  question_id INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  UNIQUE(user_id, question_id)
 );
 
 CREATE TABLE IF NOT EXISTS assets (
@@ -56,3 +75,5 @@ CREATE TABLE IF NOT EXISTS assets (
 CREATE INDEX IF NOT EXISTS idx_questions_kp ON questions(kp_id);
 CREATE INDEX IF NOT EXISTS idx_practice_user ON practice_logs(user_id);
 CREATE INDEX IF NOT EXISTS idx_practice_question ON practice_logs(question_id);
+CREATE INDEX IF NOT EXISTS idx_wrong_user ON wrong_book(user_id);
+CREATE INDEX IF NOT EXISTS idx_fav_user ON favorites(user_id);
