@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight, BookOpenText, ChartBar, Lightning, ShieldCheck } from '@phosphor-icons/react'
 import Logo from '../components/Logo'
-import RichText from '../components/RichText'
 import MathText from '../components/MathText'
 import HeroLoginScene from '../components/HeroLoginScene'
 import ThemeToggle from '../components/ThemeToggle'
@@ -24,10 +23,25 @@ interface Overview {
 
 const btnPrimary =
   'inline-flex items-center justify-center gap-2 bg-accent px-6 py-3 text-sm font-semibold text-on-accent transition hover:bg-accent-hover press'
+
+/** 章节展示顺序：按高中物理教材的推进顺序排，未知章节排最后 */
+const CHAPTER_ORDER = ['力学', '电磁学', '振动与波', '热学', '光学', '近代物理']
+
+/** 卡片摘要：去掉配图行，只取前两段文字，交给 line-clamp 截断 */
+function summaryOf(text: string): string {
+  return (text || '')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l && !/^!\[[^\]]*\]\([^)]*\)$/.test(l))
+    .slice(0, 2)
+    .join(' ')
+}
+
 export default function Landing() {
   const { user } = useAuth()
   const [overview, setOverview] = useState<Overview | null>(null)
   const [atHero, setAtHero] = useState(true)
+  const [chapter, setChapter] = useState('全部')
 
   useEffect(() => {
     apiGet<Overview>('/api/public/overview')
@@ -43,6 +57,48 @@ export default function Landing() {
   }, [])
 
   const startHref = user ? '/app' : '/register'
+
+  // 按章节分组，组内保留原有顺序；章节按教材顺序排
+  const groups = useMemo(() => {
+    if (!overview) return []
+    const map = new Map<string, Overview['knowledgePoints']>()
+    for (const k of overview.knowledgePoints) {
+      const list = map.get(k.chapter) ?? []
+      list.push(k)
+      map.set(k.chapter, list)
+    }
+    const rank = (c: string) => {
+      const i = CHAPTER_ORDER.indexOf(c)
+      return i < 0 ? 99 : i
+    }
+    return [...map.keys()]
+      .sort((a, b) => rank(a) - rank(b))
+      .map((name) => {
+        const items = map.get(name) ?? []
+        return {
+          chapter: name,
+          items,
+          qCount: items.reduce((sum, k) => sum + (k.questionCount || 0), 0),
+        }
+      })
+  }, [overview])
+
+  const shownGroups = chapter === '全部' ? groups : groups.filter((g) => g.chapter === chapter)
+  const chapterTabs = [
+    { chapter: '全部', count: overview?.knowledgePoints.length ?? 0 },
+    ...groups.map((g) => ({ chapter: g.chapter, count: g.items.length })),
+  ]
+
+  // 切换章节后，若卡片区已经滚出视口上方，就把它拉回视野顶部
+  function pickChapter(next: string) {
+    setChapter(next)
+    requestAnimationFrame(() => {
+      const el = document.getElementById('knowledge-groups')
+      if (el && el.getBoundingClientRect().top < 72) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }
+    })
+  }
 
   return (
     <div className="min-h-[100dvh] bg-ink text-fg">
@@ -146,44 +202,157 @@ export default function Landing() {
       {/* 知识点地图 */}
       <section id="knowledge" className="scroll-mt-20 border-y border-line bg-panel/40">
         <div className="mx-auto max-w-7xl px-5 py-20 md:px-8 md:py-28">
-          <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">知识点地图</h2>
-          <p className="mt-3 max-w-[52ch] text-sm leading-relaxed text-dim">
-            从力学到近代物理，涵盖核心知识点与 24 个解题模型，按章节顺序排开。
-          </p>
+          <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+            <div>
+              <div className="font-mono text-[11px] tracking-[0.22em] text-accent uppercase">
+                KNOWLEDGE MAP
+              </div>
+              <h2 className="mt-3 text-3xl font-semibold tracking-tight md:text-4xl">知识点地图</h2>
+              <p className="mt-3 max-w-[54ch] text-sm leading-relaxed text-dim">
+                从力学到近代物理，按章节整理 {overview ? overview.knowledgePoints.length : 36} 个知识点与 24 个解题模型，每个知识点都带要点摘要与核心公式。
+              </p>
+            </div>
+            {overview && (
+              <div className="flex shrink-0 items-end gap-6">
+                <div>
+                  <div className="font-mono text-2xl font-semibold text-fg md:text-3xl">
+                    {overview.knowledgePoints.length}
+                  </div>
+                  <div className="mt-1 text-[11px] text-dim">个知识点</div>
+                </div>
+                <div className="h-9 w-px bg-line" aria-hidden="true" />
+                <div>
+                  <div className="font-mono text-2xl font-semibold text-fg md:text-3xl">
+                    {overview.questionCount}
+                  </div>
+                  <div className="mt-1 text-[11px] text-dim">道练习题</div>
+                </div>
+              </div>
+            )}
+          </div>
 
           {overview ? (
-            <div className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {overview.knowledgePoints.map((k, i) => (
-                <div key={k.id} className="panel panel-hover group p-5 transition">
-                  <div className="flex items-center justify-between font-mono text-[11px] text-dim">
-                    <span className="tracking-[0.12em] uppercase">{k.chapter}</span>
-                    <span>{String(i + 1).padStart(2, '0')}</span>
+            <>
+              {/* 章节筛选 */}
+              <div className="mt-9 flex flex-wrap items-center gap-2" role="tablist" aria-label="按章节筛选知识点">
+                {chapterTabs.map((c) => {
+                  const active = chapter === c.chapter
+                  return (
+                    <button
+                      key={c.chapter}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => pickChapter(c.chapter)}
+                      className={`press inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs transition ${
+                        active
+                          ? 'border-accent bg-accent font-semibold text-on-accent'
+                          : 'border-line bg-panel text-dim hover:border-accent/60 hover:text-fg'
+                      }`}
+                    >
+                      {c.chapter}
+                      <span className={`font-mono text-[10px] ${active ? 'opacity-80' : 'opacity-60'}`}>
+                        {c.count}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+
+              {/* 按章节分组的卡片网格 */}
+              <div id="knowledge-groups" className="mt-8 scroll-mt-20 space-y-12">
+                {shownGroups.map((g) => (
+                  <div key={g.chapter}>
+                    <div className="flex items-baseline justify-between gap-4 border-b border-line pb-3">
+                      <div className="flex items-baseline gap-3">
+                        <h3 className="text-lg font-semibold tracking-tight md:text-xl">{g.chapter}</h3>
+                        <span className="font-mono text-[11px] text-dim">{g.items.length} 个知识点</span>
+                      </div>
+                      <span className="font-mono text-[11px] text-dim">{g.qCount} 题</span>
+                    </div>
+
+                    <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                      {g.items.map((k, i) => {
+                        const isModel = k.name.startsWith('模型')
+                        const summary = summaryOf(k.summary)
+                        return (
+                          <article
+                            key={k.id}
+                            className="kp-card panel panel-hover group relative flex flex-col overflow-hidden rounded-xl p-4 transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-18px_var(--theme-glow)]"
+                          >
+                            <span
+                              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent to-transparent opacity-0 transition group-hover:opacity-80"
+                              aria-hidden="true"
+                            />
+                            <div className="flex items-center justify-between gap-2">
+                              <span
+                                className={`inline-flex items-center border px-1.5 py-0.5 text-[10px] leading-none font-medium tracking-wide ${
+                                  isModel
+                                    ? 'border-accent/45 bg-accent/10 text-accent'
+                                    : 'border-line2 text-dim'
+                                }`}
+                              >
+                                {isModel ? '解题模型' : '知识点'}
+                              </span>
+                              <span className="font-mono text-[11px] text-dim/70">
+                                {String(i + 1).padStart(2, '0')}
+                              </span>
+                            </div>
+
+                            <h4 className="mt-2.5 line-clamp-2 min-h-[2.7em] text-[15px] leading-snug font-semibold text-fg transition group-hover:text-accent">
+                              {k.name}
+                            </h4>
+
+                            {k.formula && (
+                              <div className="mt-2.5 flex items-center gap-2 rounded-md border border-line bg-ink/60 px-2.5 py-1.5 text-[11.5px] leading-[1.45] text-accent/90 sm:min-h-[46px]">
+                                <span className="h-3 w-0.5 shrink-0 bg-accent/60" aria-hidden="true" />
+                                <div className="max-h-[34px] min-w-0 overflow-hidden sm:max-h-[36px]">
+                                  <MathText text={k.formula} />
+                                </div>
+                              </div>
+                            )}
+
+                            {summary && (
+                              <div className="mt-2.5 hidden text-xs leading-relaxed text-dim sm:line-clamp-2">
+                                <MathText text={summary} />
+                              </div>
+                            )}
+
+                            <div className="mt-auto flex items-center justify-between border-t border-line pt-3 text-[11px] text-dim">
+                              <span className="font-mono">{k.questionCount} 题</span>
+                              <span className="inline-flex items-center gap-1 transition group-hover:text-accent">
+                                去刷题
+                                <ArrowUpRight
+                                  size={13}
+                                  className="transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                                />
+                              </span>
+                            </div>
+                          </article>
+                        )
+                      })}
+                    </div>
                   </div>
-                  <h3 className="mt-3 text-base font-semibold text-fg transition group-hover:text-accent">
-                    {k.name}
-                  </h3>
-                  <div className="mt-3 overflow-hidden text-ellipsis whitespace-nowrap text-xs leading-relaxed text-accent/80">
-                    <MathText text={k.formula} />
-                  </div>
-                  {k.summary && <RichText text={k.summary} compact className="mt-3" />}
-                  <div className="mt-4 flex items-center justify-between border-t border-line pt-3 text-[11px] text-dim">
-                    <span className="font-mono">{k.questionCount} 题</span>
-                    <span className="inline-flex items-center gap-1 text-dim transition group-hover:text-accent">
-                      去刷题 <ArrowUpRight size={13} />
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            </>
           ) : (
-            <div className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="panel h-[148px] p-5">
-                  <div className="skeleton h-3 w-16" />
-                  <div className="skeleton mt-4 h-4 w-32" />
-                  <div className="skeleton mt-4 h-3 w-40" />
-                </div>
-              ))}
+            <div className="mt-10 space-y-6">
+              <div className="flex gap-2">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="skeleton h-7 w-20 rounded-full" />
+                ))}
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <div key={i} className="panel h-[168px] rounded-xl p-4">
+                    <div className="skeleton h-3 w-12" />
+                    <div className="skeleton mt-4 h-4 w-28" />
+                    <div className="skeleton mt-3 h-3 w-full" />
+                    <div className="skeleton mt-4 h-3 w-2/3" />
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </div>

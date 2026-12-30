@@ -513,28 +513,70 @@
 
 /* -------- 响应式 -------- */
 @media (max-width: 1023px) {
+  /* 平板/手机：视频不再铺满整屏，而是缩成顶部一块圆角舞台，
+     登录卡片排在舞台下方，不遮挡视频主体（圆环水面画面）。 */
+  .hero-scene {
+    --stage-top: 76px;
+    --stage-h: clamp(176px, 24dvh, 232px);
+    background: linear-gradient(180deg, #a9d9e6 0%, #cfe8e4 40%, #eef7f4 100%);
+  }
+
+  .hero-scene-media {
+    inset: auto;
+    top: var(--stage-top);
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(calc(100% - 28px), 680px);
+    height: var(--stage-h);
+    border-radius: 24px;
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    box-shadow:
+      0 22px 52px rgba(9, 62, 52, 0.2),
+      0 2px 10px rgba(9, 62, 52, 0.1);
+  }
+
   .hero-scene-poster,
   .hero-scene-video {
-    object-position: 30% center;
+    object-position: 40% 45%;
+    border-radius: inherit;
   }
+
   .hero-scene-veil {
-    background: linear-gradient(180deg, rgba(246, 252, 250, 0.72) 0%, rgba(246, 252, 250, 0.40) 36%, rgba(246, 252, 250, 0.05) 62%, rgba(8, 52, 46, 0.30) 100%);
+    border-radius: inherit;
+    background:
+      linear-gradient(180deg, rgba(246, 252, 250, 0.16) 0%, rgba(246, 252, 250, 0) 26%, rgba(9, 61, 52, 0) 62%, rgba(8, 52, 46, 0.34) 100%);
   }
+
+  .hero-scene-arcs {
+    left: 44%;
+    top: 48%;
+    width: min(56%, 230px);
+    opacity: 0.55;
+  }
+
+  .hero-scene-content {
+    flex: 1;
+    padding: calc(var(--stage-top) + var(--stage-h) + 14px) 16px 12px;
+    gap: 14px;
+  }
+
+  .hero-scene-mobile-title,
+  .hero-auth-card {
+    width: 100%;
+    max-width: 440px;
+    margin-inline: auto;
+  }
+
   .hero-auth-card {
     background: rgba(255, 255, 255, 0.94);
   }
-  .hero-scene-arcs {
-    left: 50%;
-    top: 26%;
-    width: 68vw;
-    opacity: 0.6;
-  }
+
   .hero-scene-bar {
-    left: 5%;
-    right: 5%;
-    bottom: 10px;
+    position: static;
+    margin: 2px 16px 12px;
     padding: 9px 14px;
   }
+
   .hsb-desc,
   .hsb-divider,
   .hsb-stat {
@@ -543,20 +585,106 @@
 }
 
 @media (max-width: 639px) {
+  .hero-scene {
+    --stage-top: 72px;
+    --stage-h: clamp(164px, 23dvh, 214px);
+  }
+
   .hero-auth-card {
-    width: 100%;
+    border-radius: 20px;
   }
+
   .hac-body {
-    padding: 24px 20px 22px;
+    padding: 20px 18px 18px;
   }
+
   .hac-title {
-    font-size: 29px;
+    margin: 8px 0 15px;
+    font-size: 26px;
   }
+
+  .hac-field {
+    height: 42px;
+    margin-top: 10px;
+  }
+
+  .hac-agree {
+    margin-top: 11px;
+  }
+
+  .hac-submit {
+    height: 44px;
+    margin-top: 11px;
+  }
+
+  .hac-foot {
+    margin-top: 12px;
+  }
+
+  .hero-scene-mobile-title {
+    margin-top: 4px;
+  }
+
+  .hmt-main {
+    margin-top: 6px;
+    font-size: 27px;
+  }
+
+  .hmt-sub {
+    margin-top: 7px;
+    font-size: 12px;
+    line-height: 1.55;
+  }
+
   .hero-scene-bar {
     padding: 8px 12px;
   }
+
   .hsb-title {
     font-size: 12px;
+  }
+}
+
+/* 矮屏手机（如 iPhone SE 667px）：压缩舞台与卡片间距，保证一屏装下登录区 */
+@media (max-width: 639px) and (max-height: 700px) {
+  .hero-scene {
+    --stage-top: 66px;
+    --stage-h: 124px;
+  }
+
+  .hero-scene-content {
+    gap: 10px;
+  }
+
+  .hmt-sub {
+    display: none;
+  }
+
+  .hac-body {
+    padding: 16px 18px 14px;
+  }
+
+  .hac-title {
+    margin: 6px 0 11px;
+    font-size: 24px;
+  }
+
+  .hac-field {
+    height: 40px;
+    margin-top: 8px;
+  }
+
+  .hac-agree {
+    margin-top: 9px;
+  }
+
+  .hac-submit {
+    height: 42px;
+    margin-top: 10px;
+  }
+
+  .hac-foot {
+    margin-top: 10px;
   }
 }
 

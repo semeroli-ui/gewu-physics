@@ -92,7 +92,10 @@ export default function HeroLoginScene({ overview }: Props) {
   }
 
   return (
-    <section className="hero-scene relative flex min-h-[100dvh] items-center overflow-hidden pt-16" aria-label="格物物理登录">
+    <section
+      className="hero-scene relative flex min-h-[100dvh] items-center overflow-hidden pt-16 max-lg:flex-col max-lg:items-stretch max-lg:justify-start max-lg:pt-0"
+      aria-label="格物物理登录"
+    >
       {/* 动态背景：济南城市青绿场景 */}
       <div className="hero-scene-media" aria-hidden="true">
         <img className="hero-scene-poster" src="/jinan-login-poster.png" alt="" />
@@ -122,7 +125,7 @@ export default function HeroLoginScene({ overview }: Props) {
         </div>
       </div>
 
-      <div className="relative z-10 mx-auto flex w-full max-w-[1600px] flex-col justify-center gap-6 px-5 py-8 md:px-10 lg:h-[calc(100dvh-4rem)] lg:flex-row lg:items-center lg:justify-end lg:px-[7%] lg:py-0">
+      <div className="hero-scene-content relative z-10 mx-auto flex w-full max-w-[1600px] flex-col justify-center gap-6 px-5 py-8 max-lg:justify-start md:px-10 lg:h-[calc(100dvh-4rem)] lg:flex-row lg:items-center lg:justify-end lg:px-[7%] lg:py-0">
         {/* 移动端标语：桌面端由底部信息条承担 */}
         <div className="hero-scene-mobile-title lg:hidden">
           <div className="hmt-kicker">PHYSICS · KNOWLEDGE BASE</div>
