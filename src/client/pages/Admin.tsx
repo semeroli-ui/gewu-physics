@@ -11,6 +11,7 @@ import {
 } from '@phosphor-icons/react'
 import Logo from '../components/Logo'
 import RichText from '../components/RichText'
+import MathText from '../components/MathText'
 import ChangePassword from '../components/ChangePassword'
 import ThemeToggle from '../components/ThemeToggle'
 import { api, apiDelete, apiGet, apiPatch, apiPost } from '../lib/api'
@@ -350,7 +351,9 @@ function KpsTab() {
                 <td className="px-4 py-3 font-mono text-xs text-dim">{k.sortOrder}</td>
                 <td className="px-4 py-3">{k.name}</td>
                 <td className="px-4 py-3 text-xs text-dim">{k.chapter}</td>
-                <td className="max-w-[260px] truncate px-4 py-3 font-mono text-xs text-accent/85">{k.formula}</td>
+                <td className="max-w-[260px] overflow-hidden text-ellipsis whitespace-nowrap px-4 py-3 text-xs text-accent/85">
+                  <MathText text={k.formula} />
+                </td>
                 <td className="px-4 py-3 font-mono text-xs">{k.questionCount}</td>
                 <td className="px-4 py-3">
                   <div className="flex gap-1.5">
@@ -440,6 +443,7 @@ interface AdminQ {
   answer: number[]
   explanation: string
   difficulty: number
+  source: string
   createdAt?: string
 }
 
@@ -459,7 +463,8 @@ function QuestionsTab() {
     answer: number[]
     explanation: string
     difficulty: number
-  }>({ kpId: '', type: 'single', stem: '', options: ['', '', '', ''], answer: [], explanation: '', difficulty: 2 })
+    source: string
+  }>({ kpId: '', type: 'single', stem: '', options: ['', '', '', ''], answer: [], explanation: '', difficulty: 2, source: '原创' })
 
   const load = useCallback(async (kp = '') => {
     try {
@@ -494,6 +499,7 @@ function QuestionsTab() {
       answer: [],
       explanation: '',
       difficulty: 2,
+      source: '原创',
     })
   }
 
@@ -507,6 +513,7 @@ function QuestionsTab() {
       answer: [...q.answer],
       explanation: q.explanation,
       difficulty: q.difficulty,
+      source: q.source || '题库整理',
     })
   }
 
@@ -574,6 +581,9 @@ function QuestionsTab() {
               <span className="border border-line2 px-1.5 py-0.5">{kpName.get(q.kpId) ?? `知识点 ${q.kpId}`}</span>
               <span className="font-mono">#{q.id}</span>
               <span>难度 {q.difficulty}</span>
+              <span className="border border-accent/40 bg-accent/5 px-1.5 py-0.5 text-accent">
+                来源：{q.source || '题库整理'}
+              </span>
               <div className="ml-auto flex gap-1.5">
                 <button onClick={() => openEdit(q)} className={btnSm}>
                   编辑
@@ -587,7 +597,7 @@ function QuestionsTab() {
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-dim">
               {q.options.map((o, i) => (
                 <span key={i} className={q.answer.includes(i) ? 'text-accent' : ''}>
-                  {String.fromCharCode(65 + i)}. {o}
+                  {String.fromCharCode(65 + i)}. <MathText text={o} />
                 </span>
               ))}
             </div>
@@ -736,6 +746,22 @@ function QuestionsTab() {
                   <option value={3}>3 较难</option>
                 </select>
               </div>
+              <div className="space-y-1.5">
+                <label className="block text-xs text-dim">题目来源</label>
+                <input
+                  className={inputCls}
+                  list="question-sources"
+                  value={form.source}
+                  onChange={(e) => setForm({ ...form, source: e.target.value })}
+                  placeholder="如：原创 / 2026年高考真题 / 2026年高考模拟"
+                />
+                <datalist id="question-sources">
+                  <option value="原创" />
+                  <option value="题库整理" />
+                  <option value="2026年高考真题" />
+                  <option value="2026年高考模拟" />
+                </datalist>
+              </div>
             </div>
 
             <div className="space-y-1.5">
@@ -745,6 +771,9 @@ function QuestionsTab() {
                 value={form.explanation}
                 onChange={(e) => setForm({ ...form, explanation: e.target.value })}
               />
+              <p className="text-[11px] text-dim">
+                支持公式（直接写 v₀²、√(gL)、F合，或用 $...$ 输入 LaTeX）与配图 ![...](/api/files/...)
+              </p>
             </div>
 
             <button onClick={save} className={btnPrimary}>

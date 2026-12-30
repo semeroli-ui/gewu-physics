@@ -29,6 +29,7 @@ export interface QuestionRow {
   answer: string
   explanation: string
   difficulty: number
+  source: string
   created_at: string
 }
 

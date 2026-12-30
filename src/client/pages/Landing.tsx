@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight, BookOpenText, ChartBar, Lightning, ShieldCheck } from '@phosphor-icons/react'
 import Logo from '../components/Logo'
 import RichText from '../components/RichText'
+import MathText from '../components/MathText'
 import HeroLoginScene from '../components/HeroLoginScene'
 import ThemeToggle from '../components/ThemeToggle'
 import { apiGet } from '../lib/api'
@@ -161,8 +162,8 @@ export default function Landing() {
                   <h3 className="mt-3 text-base font-semibold text-fg transition group-hover:text-accent">
                     {k.name}
                   </h3>
-                  <div className="mt-3 truncate font-mono text-[11px] leading-relaxed text-accent/80">
-                    {k.formula}
+                  <div className="mt-3 overflow-hidden text-ellipsis whitespace-nowrap text-xs leading-relaxed text-accent/80">
+                    <MathText text={k.formula} />
                   </div>
                   {k.summary && <RichText text={k.summary} compact className="mt-3" />}
                   <div className="mt-4 flex items-center justify-between border-t border-line pt-3 text-[11px] text-dim">

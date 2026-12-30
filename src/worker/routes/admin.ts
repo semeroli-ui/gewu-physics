@@ -26,6 +26,7 @@ function shapeQuestion(q: QuestionRow) {
     answer,
     explanation: q.explanation,
     difficulty: q.difficulty,
+    source: q.source || '题库整理',
     createdAt: q.created_at,
   }
 }
@@ -239,6 +240,7 @@ admin.post('/questions', async (c) => {
     answer?: number[]
     explanation?: string
     difficulty?: number
+    source?: string
   }
   try {
     b = await c.req.json()
@@ -249,7 +251,7 @@ admin.post('/questions', async (c) => {
   if (err) return c.json({ error: err }, 400)
 
   const res = await c.env.DB.prepare(
-    'INSERT INTO questions (kp_id, type, stem, options, answer, explanation, difficulty, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO questions (kp_id, type, stem, options, answer, explanation, difficulty, source, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
   )
     .bind(
       Number(b.kpId),
@@ -259,6 +261,7 @@ admin.post('/questions', async (c) => {
       JSON.stringify(b.answer ?? []),
       (b.explanation ?? '').trim(),
       Number(b.difficulty) || 2,
+      (b.source ?? '').trim() || '原创',
       new Date().toISOString(),
     )
     .run()
@@ -277,6 +280,7 @@ admin.patch('/questions/:id', async (c) => {
     answer?: number[]
     explanation?: string
     difficulty?: number
+    source?: string
   }
   try {
     b = await c.req.json()
@@ -291,12 +295,13 @@ admin.patch('/questions/:id', async (c) => {
     answer: b.answer ?? JSON.parse(existing.answer),
     explanation: b.explanation ?? existing.explanation,
     difficulty: b.difficulty ?? existing.difficulty,
+    source: b.source ?? existing.source ?? '题库整理',
   }
   const err = validateQuestion(merged)
   if (err) return c.json({ error: err }, 400)
 
   await c.env.DB.prepare(
-    'UPDATE questions SET kp_id = ?, type = ?, stem = ?, options = ?, answer = ?, explanation = ?, difficulty = ? WHERE id = ?',
+    'UPDATE questions SET kp_id = ?, type = ?, stem = ?, options = ?, answer = ?, explanation = ?, difficulty = ?, source = ? WHERE id = ?',
   )
     .bind(
       Number(merged.kpId),
@@ -306,6 +311,7 @@ admin.patch('/questions/:id', async (c) => {
       JSON.stringify(merged.answer ?? []),
       (merged.explanation ?? '').trim(),
       Number(merged.difficulty) || 2,
+      (merged.source ?? '').trim() || '题库整理',
       id,
     )
     .run()
@@ -329,7 +335,9 @@ function validateQuestion(b: {
   answer?: number[]
   explanation?: string
   difficulty?: number
+  source?: string
 }): string | null {
+  if (b.source !== undefined && b.source.length > 60) return '来源标注不能超过 60 个字符'
   if (!b.kpId) return '请选择所属知识点'
   if (!b.type || !['single', 'multiple', 'judge'].includes(b.type)) return '题型无效'
   if (!b.stem || !b.stem.trim()) return '题干不能为空'

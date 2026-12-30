@@ -28,6 +28,7 @@ function shapeQuestion(q: QuestionRow) {
     answer,
     explanation: q.explanation,
     difficulty: q.difficulty,
+    source: q.source || '题库整理',
   }
 }
 

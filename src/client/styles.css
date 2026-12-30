@@ -177,6 +177,21 @@ body {
   animation: sweep 1.4s linear infinite;
 }
 
+/* KaTeX 公式融入明暗主题：继承正文颜色，避免暗黑背景下公式发黑 */
+.katex {
+  color: inherit;
+  font-size: 1.04em;
+  white-space: normal;
+}
+.katex-display {
+  margin: 0.45em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.math-formula .katex {
+  font-size: 1.06em;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;

@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS questions (
   answer TEXT NOT NULL DEFAULT '[]',
   explanation TEXT NOT NULL DEFAULT '',
   difficulty INTEGER NOT NULL DEFAULT 2,
+  source TEXT NOT NULL DEFAULT '原创',
   created_at TEXT NOT NULL
 );
 

@@ -1,3 +1,5 @@
+import MathText from './MathText'
+
 type Block = { type: 'text'; value: string } | { type: 'img'; src: string; alt: string }
 
 interface Props {
@@ -54,7 +56,11 @@ export default function RichText({ text, compact = false, className = '' }: Prop
             className="mb-3 h-28 w-full border border-line bg-white object-contain p-1.5"
           />
         )}
-        {firstText && <div className="whitespace-pre-wrap text-xs leading-relaxed text-dim">{firstText}</div>}
+        {firstText && (
+          <div className="whitespace-pre-wrap text-xs leading-relaxed text-dim">
+            <MathText text={firstText} />
+          </div>
+        )}
       </div>
     )
   }
@@ -72,7 +78,7 @@ export default function RichText({ text, compact = false, className = '' }: Prop
           />
         ) : (
           <div key={i} className="whitespace-pre-wrap">
-            {b.value}
+            <MathText text={b.value} />
           </div>
         ),
       )}

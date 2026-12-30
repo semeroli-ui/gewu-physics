@@ -12,6 +12,7 @@ import {
 } from '@phosphor-icons/react'
 import Logo from '../components/Logo'
 import RichText from '../components/RichText'
+import MathText from '../components/MathText'
 import ChangePassword from '../components/ChangePassword'
 import ThemeToggle from '../components/ThemeToggle'
 import { apiDelete, apiGet, apiPost } from '../lib/api'
@@ -36,6 +37,7 @@ interface Q {
   answer: number[]
   explanation: string
   difficulty: number
+  source: string
 }
 interface WrongItem extends Q {
   wrongCount: number
@@ -347,6 +349,15 @@ export default function Practice() {
               {reviewing && (
                 <span className="border border-accent/50 px-2 py-0.5 font-mono text-[11px] text-accent">错题重做</span>
               )}
+              <span
+                className={`border px-2 py-0.5 text-[11px] ${
+                  q.source && q.source !== '题库整理'
+                    ? 'border-accent/50 bg-accent/5 text-accent'
+                    : 'border-line2 text-dim'
+                }`}
+              >
+                来源：{q.source || '题库整理'}
+              </span>
             </div>
             <div className="flex items-center gap-3">
               <button
@@ -398,7 +409,9 @@ export default function Practice() {
                   }`}
                 >
                   <span className="font-mono text-xs leading-6 text-dim">{String.fromCharCode(65 + i)}</span>
-                  <span className="leading-6">{opt}</span>
+                  <span className="leading-6">
+                    <MathText text={opt} />
+                  </span>
                   {submitted && isAns && <CheckCircle size={18} className="ml-auto mt-1 shrink-0 text-accent" />}
                   {submitted && picked && !isAns && (
                     <XCircle size={18} className="ml-auto mt-1 shrink-0 text-danger" />
@@ -576,8 +589,8 @@ export default function Practice() {
               </div>
               <RichText text={activeKp.summary} className="mt-2 text-sm text-dim" />
               {activeKp.formula && (
-                <div className="mt-4 border border-line bg-ink px-4 py-3 font-mono text-sm text-accent">
-                  {activeKp.formula}
+                <div className="mt-4 border border-line bg-ink px-4 py-3 text-sm text-accent">
+                  <MathText text={activeKp.formula} className="math-formula" />
                 </div>
               )}
             </div>
