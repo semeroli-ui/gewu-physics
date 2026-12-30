@@ -11,7 +11,7 @@ app.route('/api/auth', auth)
 // 落地页公开数据（无需登录）
 app.get('/api/public/overview', async (c) => {
   const kps = await c.env.DB.prepare(
-    `SELECT k.id, k.name, k.chapter, k.formula,
+    `SELECT k.id, k.name, k.chapter, k.formula, k.summary,
        (SELECT COUNT(*) FROM questions q WHERE q.kp_id = k.id) AS questionCount
      FROM knowledge_points k ORDER BY k.sort_order ASC, k.id ASC`,
   ).all()
@@ -24,9 +24,10 @@ app.get('/api/public/overview', async (c) => {
   })
 })
 
+// 公开配图路由必须在 study 的全局鉴权之前挂载，否则 /api/files/* 会被 requireAuth 拦截
+app.route('/api/files', files)
 app.route('/api', study)
 app.route('/api/admin', admin)
-app.route('/api/files', files)
 
 app.notFound((c) => {
   if (c.req.path.startsWith('/api/')) return c.json({ error: '接口不存在' }, 404)

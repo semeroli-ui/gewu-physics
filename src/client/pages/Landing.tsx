@@ -2,13 +2,21 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight, BookOpenText, ChartBar, Lightning, ShieldCheck } from '@phosphor-icons/react'
 import Logo from '../components/Logo'
+import RichText from '../components/RichText'
 import HeroLoginScene from '../components/HeroLoginScene'
 import ThemeToggle from '../components/ThemeToggle'
 import { apiGet } from '../lib/api'
 import { useAuth } from '../lib/auth'
 
 interface Overview {
-  knowledgePoints: { id: number; name: string; chapter: string; formula: string; questionCount: number }[]
+  knowledgePoints: {
+    id: number
+    name: string
+    chapter: string
+    formula: string
+    summary: string
+    questionCount: number
+  }[]
   questionCount: number
   userCount: number
 }
@@ -139,7 +147,7 @@ export default function Landing() {
         <div className="mx-auto max-w-7xl px-5 py-20 md:px-8 md:py-28">
           <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">知识点地图</h2>
           <p className="mt-3 max-w-[52ch] text-sm leading-relaxed text-dim">
-            从力学到近代物理，十个高频模块，按章节顺序排开。
+            从力学到近代物理，涵盖核心知识点与 24 个解题模型，按章节顺序排开。
           </p>
 
           {overview ? (
@@ -156,6 +164,7 @@ export default function Landing() {
                   <div className="mt-3 truncate font-mono text-[11px] leading-relaxed text-accent/80">
                     {k.formula}
                   </div>
+                  {k.summary && <RichText text={k.summary} compact className="mt-3" />}
                   <div className="mt-4 flex items-center justify-between border-t border-line pt-3 text-[11px] text-dim">
                     <span className="font-mono">{k.questionCount} 题</span>
                     <span className="inline-flex items-center gap-1 text-dim transition group-hover:text-accent">

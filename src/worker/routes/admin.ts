@@ -409,8 +409,14 @@ admin.delete('/assets/:id', async (c) => {
 /* ---------------- 公开文件读取（R2） ---------------- */
 const files = new Hono<AppEnv>()
 files.get('/*', async (c) => {
-  const raw = c.req.param('*') ?? ''
-  const key = decodeURIComponent(raw)
+  // Hono 嵌套 route 下通配参数可能为空，直接从完整路径截取更可靠
+  const raw = c.req.param('*') || c.req.path.replace(/^\/api\/files\//, '')
+  let key = raw
+  try {
+    key = decodeURIComponent(raw)
+  } catch {
+    return c.json({ error: '无效路径' }, 400)
+  }
   if (!key || key.includes('..')) return c.json({ error: '无效路径' }, 400)
   const obj = await c.env.BUCKET.get(key)
   if (!obj) return c.json({ error: '文件不存在' }, 404)

@@ -11,6 +11,7 @@ import {
   XCircle,
 } from '@phosphor-icons/react'
 import Logo from '../components/Logo'
+import RichText from '../components/RichText'
 import ChangePassword from '../components/ChangePassword'
 import ThemeToggle from '../components/ThemeToggle'
 import { apiDelete, apiGet, apiPost } from '../lib/api'
@@ -372,7 +373,7 @@ export default function Practice() {
             />
           </div>
 
-          <h2 className="mt-5 text-lg leading-relaxed font-medium md:text-xl">{q.stem}</h2>
+          <RichText text={q.stem} className="mt-5 text-lg leading-relaxed font-medium md:text-xl" />
 
           <div className="mt-5 space-y-2.5">
             {q.options.map((opt, i) => {
@@ -428,7 +429,7 @@ export default function Practice() {
           {submitted && q.explanation && (
             <div className="mt-3 border border-line bg-ink p-4">
               <div className="font-mono text-[11px] tracking-[0.18em] text-dim uppercase">解析</div>
-              <p className="mt-2 text-sm leading-relaxed text-fg/85">{q.explanation}</p>
+              <RichText text={q.explanation} className="mt-2 text-sm leading-relaxed text-fg/85" />
             </div>
           )}
 
@@ -631,7 +632,7 @@ export default function Practice() {
                         </button>
                       </div>
                     </div>
-                    <div className="mt-2 text-sm leading-relaxed text-fg/90">{w.stem}</div>
+                    <RichText text={w.stem} className="mt-2 text-sm leading-relaxed text-fg/90" />
                     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-dim">
                       {w.options.map((o, i) => (
                         <span key={i} className={w.answer.includes(i) ? 'text-accent' : ''}>
@@ -640,7 +641,10 @@ export default function Practice() {
                       ))}
                     </div>
                     {w.explanation && (
-                      <div className="mt-2 text-xs leading-relaxed text-dim">解析：{w.explanation}</div>
+                      <div className="mt-2 text-xs leading-relaxed text-dim">
+                        <div className="mb-1">解析：</div>
+                        <RichText text={w.explanation} />
+                      </div>
                     )}
                   </div>
                 ))}
@@ -675,7 +679,7 @@ export default function Practice() {
                         </button>
                       </div>
                     </div>
-                    <div className="mt-2 text-sm leading-relaxed text-fg/90">{f.stem}</div>
+                    <RichText text={f.stem} className="mt-2 text-sm leading-relaxed text-fg/90" />
                     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-dim">
                       {f.options.map((o, i) => (
                         <span key={i} className={f.answer.includes(i) ? 'text-accent' : ''}>
@@ -683,7 +687,12 @@ export default function Practice() {
                         </span>
                       ))}
                     </div>
-                    {f.explanation && <div className="mt-2 text-xs leading-relaxed text-dim">解析：{f.explanation}</div>}
+                    {f.explanation && (
+                      <div className="mt-2 text-xs leading-relaxed text-dim">
+                        <div className="mb-1">解析：</div>
+                        <RichText text={f.explanation} />
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>

@@ -10,6 +10,7 @@ import {
   X,
 } from '@phosphor-icons/react'
 import Logo from '../components/Logo'
+import RichText from '../components/RichText'
 import ChangePassword from '../components/ChangePassword'
 import ThemeToggle from '../components/ThemeToggle'
 import { api, apiDelete, apiGet, apiPatch, apiPost } from '../lib/api'
@@ -582,7 +583,7 @@ function QuestionsTab() {
                 </button>
               </div>
             </div>
-            <div className="mt-2 text-sm text-fg/90">{q.stem}</div>
+            <RichText text={q.stem} className="mt-2 text-sm text-fg/90" />
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-dim">
               {q.options.map((o, i) => (
                 <span key={i} className={q.answer.includes(i) ? 'text-accent' : ''}>
@@ -590,7 +591,12 @@ function QuestionsTab() {
                 </span>
               ))}
             </div>
-            {q.explanation && <div className="mt-2 text-xs leading-relaxed text-dim">解析：{q.explanation}</div>}
+            {q.explanation && (
+              <div className="mt-2 text-xs leading-relaxed text-dim">
+                <div className="mb-1">解析：</div>
+                <RichText text={q.explanation} />
+              </div>
+            )}
           </div>
         ))}
         {items && items.length === 0 && (
