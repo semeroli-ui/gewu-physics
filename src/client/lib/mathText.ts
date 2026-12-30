@@ -133,7 +133,8 @@ export function toLatex(raw: string): string {
   s = s.replace(/([A-Za-z])([\u3400-\u9fff]{1,3})(?=[A-Za-z0-9\s=+\-−×÷/()²³⁴⁶⁸⁹₀₁₂₃₉ₙ₋·≈≥≤⇒，。；、]|$)/g,
     (_m, v: string, sub: string) => `${v}_{\\text{${sub}}}`)
 
-  // 三角/对数函数名
+  // 三角/对数函数名（含 mgsinθ、μmgcosθ 这类与变量紧贴的写法）
+  s = s.replace(/(sin|cos|tan|cot)(?=[θμπΔΩαβγωλνΦφ0-9])/g, '\\$1 ')
   s = s.replace(/(?<![A-Za-z\\])(sin|cos|tan|cot|lg|ln|log|lim)(?![A-Za-z])/g, '\\$1 ')
   s = s.replace(/(?<![A-Za-z\\])sinC(?![A-Za-z])/g, '\\sin C')
 
