@@ -574,7 +574,7 @@ export default function Practice() {
                 </span>
                 <h1 className="text-xl font-semibold tracking-tight md:text-2xl">{activeKp.name}</h1>
               </div>
-              <p className="mt-2 text-sm text-dim">{activeKp.summary}</p>
+              <RichText text={activeKp.summary} className="mt-2 text-sm text-dim" />
               {activeKp.formula && (
                 <div className="mt-4 border border-line bg-ink px-4 py-3 font-mono text-sm text-accent">
                   {activeKp.formula}
