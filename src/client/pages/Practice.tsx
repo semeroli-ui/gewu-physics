@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ArrowClockwise,
   ArrowRight,
@@ -31,10 +31,11 @@ interface Kp {
 interface Q {
   id: number
   kpId: number
-  type: 'single' | 'multiple' | 'judge'
+  type: 'single' | 'multiple' | 'judge' | 'essay'
   stem: string
   options: string[]
   answer: number[]
+  answerText: string
   explanation: string
   difficulty: number
   source: string
@@ -44,7 +45,7 @@ interface WrongItem extends Q {
   lastWrongAt: string
 }
 
-const TYPE_LABEL: Record<Q['type'], string> = { single: '单选', multiple: '多选', judge: '判断' }
+const TYPE_LABEL: Record<Q['type'], string> = { single: '单选', multiple: '多选', judge: '判断', essay: '解答' }
 
 function isCorrect(q: Q, selected: number[]) {
   if (selected.length !== q.answer.length) return false
@@ -56,6 +57,9 @@ type View = 'practice' | 'wrong' | 'fav'
 export default function Practice() {
   const { user, logout } = useAuth()
   const nav = useNavigate()
+  const [sp] = useSearchParams()
+  // 落地页「去刷题」带 ?kp=<id> 进来时，直接定位到该知识点
+  const initialKpRef = useRef<number | null>(Number(sp.get('kp')) || null)
   const [kps, setKps] = useState<Kp[] | null>(null)
   const [activeId, setActiveId] = useState<number | null>(null)
   const [questions, setQuestions] = useState<Q[] | null>(null)
@@ -63,6 +67,9 @@ export default function Practice() {
   const [selected, setSelected] = useState<number[]>([])
   const [submitted, setSubmitted] = useState(false)
   const [correct, setCorrect] = useState(false)
+  // 解答题：作答草稿 / 是否已看参考答案
+  const [essayDraft, setEssayDraft] = useState('')
+  const [revealed, setRevealed] = useState(false)
   const [finished, setFinished] = useState(false)
   const [session, setSession] = useState({ answered: 0, correct: 0 })
   const [showPwd, setShowPwd] = useState(false)
@@ -80,7 +87,12 @@ export default function Practice() {
     try {
       const res = await apiGet<{ items: Kp[] }>('/api/knowledge-points')
       setKps(res.items)
-      setActiveId((prev) => prev ?? res.items[0]?.id ?? null)
+      setActiveId((prev) => {
+        if (prev != null) return prev
+        const wanted = initialKpRef.current
+        if (wanted && res.items.some((k) => k.id === wanted)) return wanted
+        return res.items[0]?.id ?? null
+      })
     } catch (e) {
       setErr(e instanceof Error ? e.message : '加载知识点失败')
     }
@@ -128,6 +140,8 @@ export default function Practice() {
     setSelected([])
     setSubmitted(false)
     setFinished(false)
+    setEssayDraft('')
+    setRevealed(false)
     setSession({ answered: 0, correct: 0 })
     apiGet<{ items: Q[] }>(`/api/questions?kp=${activeId}`)
       .then((r) => alive && setQuestions(r.items))
@@ -163,6 +177,20 @@ export default function Practice() {
     }
   }
 
+  // 解答题自评：按自评结果写入练习记录
+  async function judgeEssay(ok: boolean) {
+    if (!q || submitted) return
+    setCorrect(ok)
+    setSubmitted(true)
+    setSession((s) => ({ answered: s.answered + 1, correct: s.correct + (ok ? 1 : 0) }))
+    try {
+      await apiPost('/api/practice', { questionId: q.id, correct: ok, selected: [] })
+      void refreshCounts()
+    } catch {
+      // 记录失败不阻断刷题
+    }
+  }
+
   function next() {
     if (!questions) return
     if (qIndex + 1 >= questions.length) {
@@ -177,6 +205,8 @@ export default function Practice() {
     setQIndex(qIndex + 1)
     setSelected([])
     setSubmitted(false)
+    setEssayDraft('')
+    setRevealed(false)
   }
 
   function restart() {
@@ -184,6 +214,8 @@ export default function Practice() {
     setSelected([])
     setSubmitted(false)
     setFinished(false)
+    setEssayDraft('')
+    setRevealed(false)
     setSession({ answered: 0, correct: 0 })
   }
 
@@ -235,6 +267,8 @@ export default function Practice() {
     setSelected([])
     setSubmitted(false)
     setFinished(false)
+    setEssayDraft('')
+    setRevealed(false)
     setSession({ answered: 0, correct: 0 })
     setReviewing(true)
   }
@@ -380,12 +414,34 @@ export default function Practice() {
           <div className="mt-2 h-[3px] w-full bg-line">
             <div
               className="h-full bg-accent transition-all"
-              style={{ width: `${Math.round(((qIndex + (submitted ? 1 : 0)) / questions.length) * 100)}%` }}
+              style={{ width: `${Math.round(((qIndex + (submitted || revealed ? 1 : 0)) / questions.length) * 100)}%` }}
             />
           </div>
 
           <RichText text={q.stem} className="mt-5 text-lg leading-relaxed font-medium md:text-xl" />
 
+          {q.type === 'essay' ? (
+            <div className="mt-5">
+              <div className="mb-2 flex items-center justify-between">
+                <label htmlFor="essay-answer" className="text-xs text-dim">
+                  作答区（写下公式与关键步骤）
+                </label>
+                <span className="font-mono text-[11px] text-dim">{essayDraft.length} 字</span>
+              </div>
+              <textarea
+                id="essay-answer"
+                value={essayDraft}
+                onChange={(e) => setEssayDraft(e.target.value)}
+                readOnly={revealed}
+                rows={6}
+                placeholder="例如：由动能定理得 ……"
+                className="w-full resize-y border border-line2 bg-ink px-4 py-3 text-sm leading-relaxed text-fg transition focus:border-accent focus:outline-none read-only:opacity-70"
+              />
+              <p className="mt-1.5 text-[11px] text-dim">
+                解答题不自动判分：先写好自己的思路，再对照参考答案自评。
+              </p>
+            </div>
+          ) : (
           <div className="mt-5 space-y-2.5">
             {q.options.map((opt, i) => {
               const picked = selected.includes(i)
@@ -420,9 +476,47 @@ export default function Practice() {
               )
             })}
           </div>
+          )}
 
           {q.type === 'multiple' && !submitted && (
             <p className="mt-3 text-xs text-dim">多选题：选出所有正确选项后提交</p>
+          )}
+
+          {q.type === 'essay' && revealed && (
+            <div className="mt-4 space-y-3">
+              <div className="border border-accent/50 bg-accent/5 p-4">
+                <div className="font-mono text-[11px] tracking-[0.18em] text-accent uppercase">参考答案</div>
+                <RichText text={q.answerText || '（暂无参考答案）'} className="mt-2 text-sm leading-relaxed text-fg/90" />
+              </div>
+              {q.explanation && (
+                <div className="border border-line bg-ink p-4">
+                  <div className="font-mono text-[11px] tracking-[0.18em] text-dim uppercase">解析</div>
+                  <RichText text={q.explanation} className="mt-2 text-sm leading-relaxed text-fg/85" />
+                </div>
+              )}
+            </div>
+          )}
+
+          {q.type === 'essay' && revealed && !submitted && (
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border border-line bg-panel2/60 px-4 py-3">
+              <span className="text-sm text-dim">对照参考答案，这题你答得怎么样？</span>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => void judgeEssay(false)}
+                  className="press border border-danger/60 px-4 py-2 text-sm text-danger-soft transition hover:bg-danger/10"
+                >
+                  没答对
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void judgeEssay(true)}
+                  className="press border border-accent/60 bg-accent/10 px-4 py-2 text-sm font-semibold text-accent transition hover:bg-accent/20"
+                >
+                  答对了
+                </button>
+              </div>
+            </div>
           )}
 
           {submitted && (
@@ -433,21 +527,53 @@ export default function Practice() {
                   : 'border-danger/50 bg-danger/10 text-danger-soft'
               }`}
             >
-              {correct
-                ? '回答正确。'
-                : `回答错误。正确答案：${q.answer.map((i) => String.fromCharCode(65 + i)).join('、')}`}
+              {q.type === 'essay'
+                ? correct
+                  ? '已记录：本题按「答对」计入练习记录。'
+                  : '已记录：本题已加入错题本，过几天再回来做一遍。'
+                : correct
+                  ? '回答正确。'
+                  : `回答错误。正确答案：${q.answer.map((i) => String.fromCharCode(65 + i)).join('、')}`}
             </div>
           )}
 
-          {submitted && q.explanation && (
+          {submitted && q.type !== 'essay' && q.explanation && (
             <div className="mt-3 border border-line bg-ink p-4">
               <div className="font-mono text-[11px] tracking-[0.18em] text-dim uppercase">解析</div>
               <RichText text={q.explanation} className="mt-2 text-sm leading-relaxed text-fg/85" />
             </div>
           )}
 
-          <div className="mt-6 flex items-center justify-end gap-3">
-            {!submitted ? (
+          <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
+            {q.type === 'essay' ? (
+              submitted ? (
+                <button
+                  onClick={next}
+                  className="press inline-flex items-center gap-2 bg-accent px-6 py-2.5 text-sm font-semibold text-on-accent transition hover:bg-accent-hover"
+                >
+                  {qIndex + 1 >= questions.length ? (reviewing ? '完成本轮' : '查看本轮结果') : '下一题'}{' '}
+                  <ArrowRight size={16} weight="bold" />
+                </button>
+              ) : !revealed ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setRevealed(true)}
+                    className="press px-2 py-2 text-sm text-dim transition hover:text-accent"
+                  >
+                    直接看参考答案
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRevealed(true)}
+                    disabled={!essayDraft.trim()}
+                    className="press inline-flex items-center gap-2 bg-accent px-6 py-2.5 text-sm font-semibold text-on-accent transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-line2 disabled:text-dim"
+                  >
+                    提交并看参考答案
+                  </button>
+                </>
+              ) : null
+            ) : !submitted ? (
               <button
                 onClick={submit}
                 disabled={selected.length === 0}
@@ -646,6 +772,12 @@ export default function Practice() {
                       </div>
                     </div>
                     <RichText text={w.stem} className="mt-2 text-sm leading-relaxed text-fg/90" />
+                    {w.type === 'essay' && w.answerText && (
+                      <div className="mt-2 border border-accent/30 bg-accent/5 px-3 py-2 text-xs leading-relaxed">
+                        <div className="mb-1 text-accent">参考答案</div>
+                        <RichText text={w.answerText} />
+                      </div>
+                    )}
                     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-dim">
                       {w.options.map((o, i) => (
                         <span key={i} className={w.answer.includes(i) ? 'text-accent' : ''}>
@@ -693,6 +825,12 @@ export default function Practice() {
                       </div>
                     </div>
                     <RichText text={f.stem} className="mt-2 text-sm leading-relaxed text-fg/90" />
+                    {f.type === 'essay' && f.answerText && (
+                      <div className="mt-2 border border-accent/30 bg-accent/5 px-3 py-2 text-xs leading-relaxed">
+                        <div className="mb-1 text-accent">参考答案</div>
+                        <RichText text={f.answerText} />
+                      </div>
+                    )}
                     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-dim">
                       {f.options.map((o, i) => (
                         <span key={i} className={f.answer.includes(i) ? 'text-accent' : ''}>

@@ -437,17 +437,18 @@ function KpsTab() {
 interface AdminQ {
   id: number
   kpId: number
-  type: 'single' | 'multiple' | 'judge'
+  type: 'single' | 'multiple' | 'judge' | 'essay'
   stem: string
   options: string[]
   answer: number[]
+  answerText: string
   explanation: string
   difficulty: number
   source: string
   createdAt?: string
 }
 
-const TYPE_LABEL: Record<string, string> = { single: '单选', multiple: '多选', judge: '判断' }
+const TYPE_LABEL: Record<string, string> = { single: '单选', multiple: '多选', judge: '判断', essay: '解答' }
 
 function QuestionsTab() {
   const [items, setItems] = useState<AdminQ[] | null>(null)
@@ -457,14 +458,15 @@ function QuestionsTab() {
   const [editing, setEditing] = useState<AdminQ | 'new' | null>(null)
   const [form, setForm] = useState<{
     kpId: number | ''
-    type: 'single' | 'multiple' | 'judge'
+    type: 'single' | 'multiple' | 'judge' | 'essay'
     stem: string
     options: string[]
     answer: number[]
+    answerText: string
     explanation: string
     difficulty: number
     source: string
-  }>({ kpId: '', type: 'single', stem: '', options: ['', '', '', ''], answer: [], explanation: '', difficulty: 2, source: '原创' })
+  }>({ kpId: '', type: 'single', stem: '', options: ['', '', '', ''], answer: [], answerText: '', explanation: '', difficulty: 2, source: '原创' })
 
   const load = useCallback(async (kp = '') => {
     try {
@@ -497,6 +499,7 @@ function QuestionsTab() {
       stem: '',
       options: ['', '', '', ''],
       answer: [],
+      answerText: '',
       explanation: '',
       difficulty: 2,
       source: '原创',
@@ -511,19 +514,25 @@ function QuestionsTab() {
       stem: q.stem,
       options: [...q.options],
       answer: [...q.answer],
+      answerText: q.answerText ?? '',
       explanation: q.explanation,
       difficulty: q.difficulty,
       source: q.source || '题库整理',
     })
   }
 
-  function changeType(t: 'single' | 'multiple' | 'judge') {
-    if (t === 'judge') setForm((f) => ({ ...f, type: t, options: ['正确', '错误'], answer: [] }))
+  function changeType(t: 'single' | 'multiple' | 'judge' | 'essay') {
+    if (t === 'essay') setForm((f) => ({ ...f, type: t, options: [], answer: [] }))
+    else if (t === 'judge') setForm((f) => ({ ...f, type: t, options: ['正确', '错误'], answer: [] }))
     else setForm((f) => ({ ...f, type: t, answer: [] }))
   }
 
   async function save() {
-    const body = { ...form, kpId: Number(form.kpId) }
+    // 解答题：参考答案走 answer 字段（字符串），选项置空
+    const body =
+      form.type === 'essay'
+        ? { ...form, kpId: Number(form.kpId), options: [], answer: form.answerText }
+        : { ...form, kpId: Number(form.kpId), answerText: undefined }
     if (!body.kpId) {
       setMsg('请选择所属知识点')
       return
@@ -594,6 +603,12 @@ function QuestionsTab() {
               </div>
             </div>
             <RichText text={q.stem} className="mt-2 text-sm text-fg/90" />
+            {q.type === 'essay' && q.answerText && (
+              <div className="mt-2 border border-accent/30 bg-accent/5 px-3 py-2 text-xs leading-relaxed">
+                <div className="mb-1 text-accent">参考答案</div>
+                <RichText text={q.answerText} />
+              </div>
+            )}
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-dim">
               {q.options.map((o, i) => (
                 <span key={i} className={q.answer.includes(i) ? 'text-accent' : ''}>
@@ -639,11 +654,12 @@ function QuestionsTab() {
                 <select
                   className={inputCls}
                   value={form.type}
-                  onChange={(e) => changeType(e.target.value as 'single' | 'multiple' | 'judge')}
+                  onChange={(e) => changeType(e.target.value as 'single' | 'multiple' | 'judge' | 'essay')}
                 >
                   <option value="single">单选题</option>
                   <option value="multiple">多选题</option>
                   <option value="judge">判断题</option>
+                  <option value="essay">解答题</option>
                 </select>
               </div>
             </div>
@@ -657,6 +673,16 @@ function QuestionsTab() {
               />
             </div>
 
+            {form.type === 'essay' ? (
+              <div className="space-y-1.5">
+                <label className="block text-xs text-dim">参考答案（解答题展示给学生核对，支持多行、公式与配图）</label>
+                <textarea
+                  className={`${inputCls} min-h-[110px]`}
+                  value={form.answerText}
+                  onChange={(e) => setForm({ ...form, answerText: e.target.value })}
+                />
+              </div>
+            ) : (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <label className="block text-xs text-dim">选项（勾选正确答案）</label>
@@ -733,6 +759,7 @@ function QuestionsTab() {
                 ))
               )}
             </div>
+            )}
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">

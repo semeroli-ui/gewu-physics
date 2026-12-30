@@ -276,8 +276,10 @@ export default function Landing() {
                         const isModel = k.name.startsWith('模型')
                         const summary = summaryOf(k.summary)
                         return (
-                          <article
+                          <Link
                             key={k.id}
+                            to={`/app?kp=${k.id}`}
+                            aria-label={`去刷题：${k.name}`}
                             className="kp-card panel panel-hover group relative flex flex-col overflow-hidden rounded-xl p-4 transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-18px_var(--theme-glow)]"
                           >
                             <span
@@ -328,7 +330,7 @@ export default function Landing() {
                                 />
                               </span>
                             </div>
-                          </article>
+                          </Link>
                         )
                       })}
                     </div>

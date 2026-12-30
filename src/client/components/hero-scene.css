@@ -517,7 +517,9 @@
      登录卡片排在舞台下方，不遮挡视频主体（圆环水面画面）。 */
   .hero-scene {
     --stage-top: 76px;
-    --stage-h: clamp(176px, 24dvh, 232px);
+    /* 视频按 16:9 等比例展示，平板竖屏也能看到完整的圆环画面，不再被裁切 */
+    --stage-w: min(calc(100vw - 32px), 640px);
+    --stage-h: calc(var(--stage-w) * 0.5625);
     background: linear-gradient(180deg, #a9d9e6 0%, #cfe8e4 40%, #eef7f4 100%);
   }
 
@@ -526,7 +528,7 @@
     top: var(--stage-top);
     left: 50%;
     transform: translateX(-50%);
-    width: min(calc(100% - 28px), 680px);
+    width: var(--stage-w);
     height: var(--stage-h);
     border-radius: 24px;
     border: 1px solid rgba(255, 255, 255, 0.72);
@@ -549,8 +551,8 @@
 
   .hero-scene-arcs {
     left: 44%;
-    top: 48%;
-    width: min(56%, 230px);
+    top: 50%;
+    width: min(46%, 300px);
     opacity: 0.55;
   }
 
@@ -587,7 +589,8 @@
 @media (max-width: 639px) {
   .hero-scene {
     --stage-top: 72px;
-    --stage-h: clamp(164px, 23dvh, 214px);
+    --stage-w: calc(100vw - 28px);
+    --stage-h: calc(var(--stage-w) * 0.5625);
   }
 
   .hero-auth-card {

@@ -11,12 +11,20 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 function shapeQuestion(q: QuestionRow) {
   let options: string[] = []
   let answer: number[] = []
+  let answerText = ""
   try {
-    options = JSON.parse(q.options)
+    const parsed = JSON.parse(q.options)
+    if (Array.isArray(parsed)) options = parsed
   } catch {}
-  try {
-    answer = JSON.parse(q.answer)
-  } catch {}
+  if (q.type === "essay") {
+    // 解答题：answer 列直接存参考答案文本
+    answerText = q.answer || ""
+  } else {
+    try {
+      const parsed = JSON.parse(q.answer)
+      if (Array.isArray(parsed)) answer = parsed
+    } catch {}
+  }
   return {
     id: q.id,
     kpId: q.kp_id,
@@ -24,6 +32,7 @@ function shapeQuestion(q: QuestionRow) {
     stem: q.stem,
     options,
     answer,
+    answerText,
     explanation: q.explanation,
     difficulty: q.difficulty,
     source: q.source || '题库整理',
@@ -237,7 +246,7 @@ admin.post('/questions', async (c) => {
     type?: string
     stem?: string
     options?: string[]
-    answer?: number[]
+    answer?: number[] | string
     explanation?: string
     difficulty?: number
     source?: string
@@ -257,8 +266,8 @@ admin.post('/questions', async (c) => {
       Number(b.kpId),
       b.type!,
       b.stem!.trim(),
-      JSON.stringify(b.options ?? []),
-      JSON.stringify(b.answer ?? []),
+      JSON.stringify(b.type === 'essay' ? [] : b.options ?? []),
+      b.type === 'essay' ? String(b.answer ?? '').trim() : JSON.stringify(b.answer ?? []),
       (b.explanation ?? '').trim(),
       Number(b.difficulty) || 2,
       (b.source ?? '').trim() || '原创',
@@ -277,7 +286,7 @@ admin.patch('/questions/:id', async (c) => {
     type?: string
     stem?: string
     options?: string[]
-    answer?: number[]
+    answer?: number[] | string
     explanation?: string
     difficulty?: number
     source?: string
@@ -287,12 +296,30 @@ admin.patch('/questions/:id', async (c) => {
   } catch {
     return c.json({ error: '请求格式错误' }, 400)
   }
+  const nextType = (b.type ?? existing.type) as 'single' | 'multiple' | 'judge' | 'essay'
+  const parseOpts = (raw: string): string[] => {
+    try {
+      const v = JSON.parse(raw)
+      return Array.isArray(v) ? v : []
+    } catch {
+      return []
+    }
+  }
+  const parseIdx = (raw: string): number[] => {
+    try {
+      const v = JSON.parse(raw)
+      return Array.isArray(v) ? v : []
+    } catch {
+      return []
+    }
+  }
+  const existingAnswer = existing.type === 'essay' ? existing.answer : parseIdx(existing.answer)
   const merged = {
     kpId: b.kpId ?? existing.kp_id,
-    type: (b.type ?? existing.type) as 'single' | 'multiple' | 'judge',
+    type: nextType,
     stem: b.stem ?? existing.stem,
-    options: b.options ?? JSON.parse(existing.options),
-    answer: b.answer ?? JSON.parse(existing.answer),
+    options: b.options ?? parseOpts(existing.options),
+    answer: b.answer ?? existingAnswer,
     explanation: b.explanation ?? existing.explanation,
     difficulty: b.difficulty ?? existing.difficulty,
     source: b.source ?? existing.source ?? '题库整理',
@@ -307,8 +334,8 @@ admin.patch('/questions/:id', async (c) => {
       Number(merged.kpId),
       merged.type,
       merged.stem.trim(),
-      JSON.stringify(merged.options ?? []),
-      JSON.stringify(merged.answer ?? []),
+      JSON.stringify(merged.type === 'essay' ? [] : merged.options ?? []),
+      merged.type === 'essay' ? String(merged.answer ?? '').trim() : JSON.stringify(merged.answer ?? []),
       (merged.explanation ?? '').trim(),
       Number(merged.difficulty) || 2,
       (merged.source ?? '').trim() || '题库整理',
@@ -332,15 +359,20 @@ function validateQuestion(b: {
   type?: string
   stem?: string
   options?: string[]
-  answer?: number[]
+  answer?: number[] | string
   explanation?: string
   difficulty?: number
   source?: string
 }): string | null {
   if (b.source !== undefined && b.source.length > 60) return '来源标注不能超过 60 个字符'
   if (!b.kpId) return '请选择所属知识点'
-  if (!b.type || !['single', 'multiple', 'judge'].includes(b.type)) return '题型无效'
+  if (!b.type || !['single', 'multiple', 'judge', 'essay'].includes(b.type)) return '题型无效'
   if (!b.stem || !b.stem.trim()) return '题干不能为空'
+  if (b.type === 'essay') {
+    if (typeof b.answer !== 'string' || !b.answer.trim()) return '请填写参考答案'
+    if (b.answer.length > 20000) return '参考答案内容过长'
+    return null
+  }
   const options = b.options ?? []
   if (b.type === 'judge') {
     if (options.length !== 2) return '判断题选项需为「正确 / 错误」两项'
@@ -348,7 +380,7 @@ function validateQuestion(b: {
     if (options.length < 2) return '选择题至少需要 2 个选项'
     if (options.some((o) => !o || !String(o).trim())) return '选项内容不能为空'
   }
-  const answer = b.answer ?? []
+  const answer = Array.isArray(b.answer) ? b.answer : []
   if (answer.length === 0) return '请设置正确答案'
   if (answer.some((i) => !Number.isInteger(i) || i < 0 || i >= options.length)) return '答案索引超出选项范围'
   if (b.type !== 'multiple' && answer.length !== 1) return '单选题与判断题只能有一个答案'

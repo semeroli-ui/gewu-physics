@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, WarningCircle } from '@phosphor-icons/react'
 import Logo from '../components/Logo'
 import PhysicsCanvas from '../components/PhysicsCanvas'
@@ -12,6 +12,7 @@ const inputCls =
 
 export default function Login() {
   const nav = useNavigate()
+  const [sp] = useSearchParams()
   const { setUser } = useAuth()
   const [account, setAccount] = useState('')
   const [password, setPassword] = useState('')
@@ -30,7 +31,9 @@ export default function Login() {
     try {
       const res = await apiPost<{ user: User }>('/api/auth/login', { account, password, agree })
       setUser(res.user)
-      nav(res.user.role === 'admin' ? '/admin' : '/app', { replace: true })
+      const next = sp.get('next')
+      const fallback = res.user.role === 'admin' ? '/admin' : '/app'
+      nav(next && next.startsWith('/') && !next.startsWith('//') ? next : fallback, { replace: true })
     } catch (err) {
       setError(err instanceof Error ? err.message : '登录失败，请重试')
     } finally {

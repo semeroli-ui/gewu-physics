@@ -23,7 +23,7 @@ export interface UserRow {
 export interface QuestionRow {
   id: number
   kp_id: number
-  type: 'single' | 'multiple' | 'judge'
+  type: 'single' | 'multiple' | 'judge' | 'essay'
   stem: string
   options: string
   answer: string

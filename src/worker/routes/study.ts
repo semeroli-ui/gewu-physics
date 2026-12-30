@@ -9,15 +9,19 @@ study.use('*', requireAuth)
 function shapeQuestion(q: QuestionRow) {
   let options: string[] = []
   let answer: number[] = []
+  let answerText = ""
   try {
-    options = JSON.parse(q.options)
-  } catch {
-    options = []
-  }
-  try {
-    answer = JSON.parse(q.answer)
-  } catch {
-    answer = []
+    const parsed = JSON.parse(q.options)
+    if (Array.isArray(parsed)) options = parsed
+  } catch {}
+  if (q.type === "essay") {
+    // 解答题：answer 列直接存参考答案文本
+    answerText = q.answer || ""
+  } else {
+    try {
+      const parsed = JSON.parse(q.answer)
+      if (Array.isArray(parsed)) answer = parsed
+    } catch {}
   }
   return {
     id: q.id,
@@ -26,6 +30,7 @@ function shapeQuestion(q: QuestionRow) {
     stem: q.stem,
     options,
     answer,
+    answerText,
     explanation: q.explanation,
     difficulty: q.difficulty,
     source: q.source || '题库整理',
@@ -201,7 +206,7 @@ study.get('/practice/export', async (c) => {
       kp_name: string | null
     }>()
 
-  const TYPE_LABEL: Record<string, string> = { single: '单选', multiple: '多选', judge: '判断' }
+  const TYPE_LABEL: Record<string, string> = { single: '单选', multiple: '多选', judge: '判断', essay: '解答' }
   const letters = (raw: string | null | undefined): string => {
     if (!raw) return ''
     try {
@@ -226,7 +231,7 @@ study.get('/practice/export', async (c) => {
         TYPE_LABEL[r.type ?? ''] ?? '',
         r.stem ?? '（题目已删除）',
         sel || '未记录',
-        letters(r.answer),
+        r.type === 'essay' ? r.answer ?? '' : letters(r.answer),
         r.correct ? '正确' : '错误',
       ]
         .map((v) => esc(String(v)))
