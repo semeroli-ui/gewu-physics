@@ -597,7 +597,8 @@ function QuestionsTab() {
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-dim">
               {q.options.map((o, i) => (
                 <span key={i} className={q.answer.includes(i) ? 'text-accent' : ''}>
-                  {String.fromCharCode(65 + i)}. <MathText text={o} />
+                  {String.fromCharCode(65 + i)}.{' '}
+                  {o.trimStart().startsWith('![') ? <RichText text={o} /> : <MathText text={o} />}
                 </span>
               ))}
             </div>

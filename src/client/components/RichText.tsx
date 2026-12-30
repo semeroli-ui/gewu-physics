@@ -74,7 +74,7 @@ export default function RichText({ text, compact = false, className = '' }: Prop
             src={b.src}
             alt={b.alt}
             loading="lazy"
-            className="my-3 max-h-60 w-auto max-w-full border border-line bg-white object-contain p-2"
+            className="my-3 max-h-[420px] w-auto max-w-full border border-line bg-white object-contain p-2"
           />
         ) : (
           <div key={i} className="whitespace-pre-wrap">

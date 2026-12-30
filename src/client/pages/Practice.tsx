@@ -409,8 +409,8 @@ export default function Practice() {
                   }`}
                 >
                   <span className="font-mono text-xs leading-6 text-dim">{String.fromCharCode(65 + i)}</span>
-                  <span className="leading-6">
-                    <MathText text={opt} />
+                  <span className="min-w-0 flex-1 leading-6">
+                    {opt.trimStart().startsWith('![') ? <RichText text={opt} /> : <MathText text={opt} />}
                   </span>
                   {submitted && isAns && <CheckCircle size={18} className="ml-auto mt-1 shrink-0 text-accent" />}
                   {submitted && picked && !isAns && (
