@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import './hero-scene.css'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowDown, ArrowRight, LockKey, User, WarningCircle } from '@phosphor-icons/react'
@@ -25,6 +25,7 @@ export default function HeroLoginScene({ overview }: Props) {
   const { user, setUser, logout } = useAuth()
   const nav = useNavigate()
 
+  const videoRef = useRef<HTMLVideoElement>(null)
   const [videoReady, setVideoReady] = useState(false)
   const [account, setAccount] = useState('')
   const [password, setPassword] = useState('')
@@ -32,18 +33,43 @@ export default function HeroLoginScene({ overview }: Props) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  // 尊重系统「减少动态效果」偏好：暂停视频与 CSS 动画
+  // 通过 fetch 拉取整段视频再交给 <video>：绕开部分 CDN/代理不支持
+  // Range 流式请求导致原生视频卡在 readyState=0 的问题；加载期间显示 poster。
+  // 同时尊重系统「减少动态效果」偏好。
   useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const v = document.querySelector<HTMLVideoElement>('.hero-scene-video')
+    const v = videoRef.current
     if (!v) return
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    let blobUrl = ''
+    let cancelled = false
+
     const sync = () => {
       if (mq.matches) v.pause()
       else void v.play().catch(() => {})
     }
-    sync()
+
+    const load = async () => {
+      try {
+        const res = await fetch('/jinan-login-bg.mp4')
+        if (!res.ok) return
+        const blob = await res.blob()
+        if (cancelled) return
+        blobUrl = URL.createObjectURL(blob)
+        v.src = blobUrl
+        v.load()
+        sync()
+      } catch {
+        // 拉取失败时保留 poster 静态首帧
+      }
+    }
+
+    void load()
     mq.addEventListener('change', sync)
-    return () => mq.removeEventListener('change', sync)
+    return () => {
+      cancelled = true
+      mq.removeEventListener('change', sync)
+      if (blobUrl) URL.revokeObjectURL(blobUrl)
+    }
   }, [])
 
   async function onSubmit(e: FormEvent) {
@@ -71,17 +97,18 @@ export default function HeroLoginScene({ overview }: Props) {
       <div className="hero-scene-media" aria-hidden="true">
         <img className="hero-scene-poster" src="/jinan-login-poster.png" alt="" />
         <video
+          ref={videoRef}
           className={`hero-scene-video ${videoReady ? 'is-ready' : ''}`}
           autoPlay
           muted
           loop
           playsInline
-          preload="auto"
           poster="/jinan-login-poster.png"
-          onCanPlay={() => setVideoReady(true)}
-        >
-          <source src="/jinan-login-bg.mp4" type="video/mp4" />
-        </video>
+          onCanPlay={() => {
+            setVideoReady(true)
+            void videoRef.current?.play().catch(() => {})
+          }}
+        />
         <div className="hero-scene-veil" />
         <div className="hero-scene-arcs">
           <span className="hsa hsa-1" />
