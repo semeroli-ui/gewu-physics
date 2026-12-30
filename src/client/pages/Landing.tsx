@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight, BookOpenText, ChartBar, Lightning, ShieldCheck } from '@phosphor-icons/react'
 import Logo from '../components/Logo'
 import PhysicsCanvas from '../components/PhysicsCanvas'
+import ThemeToggle from '../components/ThemeToggle'
 import { apiGet } from '../lib/api'
 import { useAuth } from '../lib/auth'
 
@@ -13,7 +14,7 @@ interface Overview {
 }
 
 const btnPrimary =
-  'inline-flex items-center justify-center gap-2 bg-accent px-6 py-3 text-sm font-semibold text-ink transition hover:bg-[#62efd3] press'
+  'inline-flex items-center justify-center gap-2 bg-accent px-6 py-3 text-sm font-semibold text-on-accent transition hover:bg-accent-hover press'
 const btnGhost =
   'inline-flex items-center justify-center gap-2 border border-line2 px-6 py-3 text-sm font-medium text-fg transition hover:border-accent/60 hover:text-accent press'
 
@@ -52,13 +53,14 @@ export default function Landing() {
               隐私政策
             </Link>
           </nav>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 sm:gap-4">
+            <ThemeToggle />
             {!user && (
               <Link to="/login" className="text-sm text-dim transition hover:text-fg">
                 登录
               </Link>
             )}
-            <Link to={startHref} className="bg-accent px-4 py-2 text-sm font-semibold text-ink transition hover:bg-[#62efd3] press">
+            <Link to={startHref} className="bg-accent px-4 py-2 text-sm font-semibold text-on-accent transition hover:bg-accent-hover press">
               开始刷题
             </Link>
           </div>

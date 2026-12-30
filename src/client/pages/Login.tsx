@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, WarningCircle } from '@phosphor-icons/react'
 import Logo from '../components/Logo'
 import PhysicsCanvas from '../components/PhysicsCanvas'
+import ThemeToggle from '../components/ThemeToggle'
 import { apiPost, type User } from '../lib/api'
 import { useAuth } from '../lib/auth'
 
@@ -43,9 +44,12 @@ export default function Login() {
       <PhysicsCanvas className="pointer-events-none absolute inset-0 h-full w-full opacity-30" />
 
       <div className="relative w-full max-w-[420px]">
-        <Link to="/" className="mb-6 inline-flex items-center gap-2 text-sm text-dim transition hover:text-fg">
-          <ArrowLeft size={16} /> 返回首页
-        </Link>
+        <div className="mb-6 flex items-center justify-between">
+          <Link to="/" className="inline-flex items-center gap-2 text-sm text-dim transition hover:text-fg">
+            <ArrowLeft size={16} /> 返回首页
+          </Link>
+          <ThemeToggle />
+        </div>
 
         <div className="panel p-7 md:p-8">
           <div className="flex items-center gap-3">
@@ -93,7 +97,7 @@ export default function Login() {
                 type="checkbox"
                 checked={agree}
                 onChange={(e) => setAgree(e.target.checked)}
-                className="mt-[2px] h-4 w-4 shrink-0 accent-[#3ee6c4]"
+                className="mt-[2px] h-4 w-4 shrink-0 accent-accent"
               />
               <span>
                 我已阅读并同意
@@ -108,7 +112,7 @@ export default function Login() {
             </label>
 
             {error && (
-              <div className="flex items-start gap-2 border border-[#ff6b6b]/40 bg-[#ff6b6b]/10 px-3 py-2 text-xs text-[#ff9c9c]">
+              <div className="flex items-start gap-2 border border-danger/40 bg-danger/10 px-3 py-2 text-xs text-danger-soft">
                 <WarningCircle size={15} className="mt-[1px] shrink-0" />
                 <span>{error}</span>
               </div>
@@ -117,7 +121,7 @@ export default function Login() {
             <button
               type="submit"
               disabled={!agree || busy}
-              className="press flex w-full items-center justify-center gap-2 bg-accent px-4 py-3 text-sm font-semibold text-ink transition hover:bg-[#62efd3] disabled:cursor-not-allowed disabled:bg-line2 disabled:text-dim"
+              className="press flex w-full items-center justify-center gap-2 bg-accent px-4 py-3 text-sm font-semibold text-on-accent transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-line2 disabled:text-dim"
             >
               {busy ? '登录中…' : '登录'} <ArrowRight size={16} weight="bold" />
             </button>

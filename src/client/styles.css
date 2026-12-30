@@ -3,51 +3,108 @@
 @import "@fontsource-variable/geist-mono";
 
 /*
-  设计语言：实验室仪器面板 · 暗黑科技
-  - 单一强调色：电光青 #3ee6c4（全站锁定）
-  - 全直角体系（radius = 0，交互元素除外无圆角）
+  设计语言：实验室仪器面板 · 暗黑科技（默认）
+  新增：浅色主题可切换，通过 <html data-theme="light|dark"> 控制
+  - 单一强调色：暗色 #3ee6c4 / 浅色 #0a7f6c（全站锁定）
+  - 全直角体系
   - 数字与公式使用等宽字体 Geist Mono
 */
 
-@theme {
-  --color-ink: #07090c;
-  --color-panel: #0c1117;
-  --color-panel2: #111923;
-  --color-fg: #e9eef3;
-  --color-dim: #8b96a3;
-  --color-line: #1b2531;
-  --color-line2: #26323f;
-  --color-accent: #3ee6c4;
-  --color-accent-dim: #1aa78b;
+/* ---------- 暗色主题（默认） ---------- */
+:root,
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --theme-ink: #07090c;
+  --theme-panel: #0c1117;
+  --theme-panel2: #111923;
+  --theme-fg: #e9eef3;
+  --theme-dim: #8b96a3;
+  --theme-line: #1b2531;
+  --theme-line2: #26323f;
+  --theme-accent: #3ee6c4;
+  --theme-accent-hover: #62efd3;
+  --theme-on-accent: #06120f;
+  --theme-danger: #ff6b6b;
+  --theme-danger-soft: #ff9c9c;
+  --theme-grid-line: rgba(255, 255, 255, 0.035);
+  --theme-skeleton: #121a23;
+  --theme-skeleton-shine: rgba(255, 255, 255, 0.06);
+  --theme-scroll-track: #0a0e13;
+  --theme-scroll-thumb: #223040;
+  --theme-selection: rgba(62, 230, 196, 0.25);
+  --theme-glow: rgba(62, 230, 196, 0.45);
+  --theme-canvas-soft: rgba(255, 255, 255, 0.065);
+  --theme-canvas-vector: rgba(233, 238, 243, 0.55);
+}
+
+/* ---------- 浅色主题 ---------- */
+html[data-theme="light"] {
+  color-scheme: light;
+  --theme-ink: #f2f5f6;
+  --theme-panel: #ffffff;
+  --theme-panel2: #eaeff1;
+  --theme-fg: #101922;
+  --theme-dim: #55636f;
+  --theme-line: #dbe3e7;
+  --theme-line2: #bcc9d0;
+  --theme-accent: #0a7f6c;
+  --theme-accent-hover: #086a5a;
+  --theme-on-accent: #ffffff;
+  --theme-danger: #c0392b;
+  --theme-danger-soft: #a32016;
+  --theme-grid-line: rgba(10, 30, 40, 0.06);
+  --theme-skeleton: #e3eaed;
+  --theme-skeleton-shine: rgba(255, 255, 255, 0.55);
+  --theme-scroll-track: #e9eff1;
+  --theme-scroll-thumb: #b7c5cc;
+  --theme-selection: rgba(10, 127, 108, 0.18);
+  --theme-glow: rgba(10, 127, 108, 0.2);
+  --theme-canvas-soft: rgba(16, 25, 34, 0.08);
+  --theme-canvas-vector: rgba(16, 25, 34, 0.5);
+}
+
+@theme inline {
+  --color-ink: var(--theme-ink);
+  --color-panel: var(--theme-panel);
+  --color-panel2: var(--theme-panel2);
+  --color-fg: var(--theme-fg);
+  --color-dim: var(--theme-dim);
+  --color-line: var(--theme-line);
+  --color-line2: var(--theme-line2);
+  --color-accent: var(--theme-accent);
+  --color-accent-hover: var(--theme-accent-hover);
+  --color-on-accent: var(--theme-on-accent);
+  --color-danger: var(--theme-danger);
+  --color-danger-soft: var(--theme-danger-soft);
 
   --font-sans: "Geist Variable", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 }
 
 html {
-  color-scheme: dark;
   scroll-behavior: smooth;
 }
 
 body {
   margin: 0;
-  background: var(--color-ink);
-  color: var(--color-fg);
+  background: var(--theme-ink);
+  color: var(--theme-fg);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
 ::selection {
-  background: rgba(62, 230, 196, 0.25);
-  color: #fff;
+  background: var(--theme-selection);
+  color: var(--theme-fg);
 }
 
 /* 细网格背景（仪器图纸感） */
 .lab-grid {
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+    linear-gradient(to right, var(--theme-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--theme-grid-line) 1px, transparent 1px);
   background-size: 48px 48px;
 }
 
@@ -58,22 +115,22 @@ body {
 
 /* 面板 */
 .panel {
-  background: var(--color-panel);
-  border: 1px solid var(--color-line);
+  background: var(--theme-panel);
+  border: 1px solid var(--theme-line);
 }
 
 .panel-hover:hover {
-  border-color: rgba(62, 230, 196, 0.45);
+  border-color: var(--theme-accent);
 }
 
 /* 强调色文本微光 */
 .accent-glow {
-  text-shadow: 0 0 24px rgba(62, 230, 196, 0.45);
+  text-shadow: 0 0 24px var(--theme-glow);
 }
 
 /* 焦点可见性（a11y） */
 :focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--theme-accent);
   outline-offset: 2px;
 }
 
@@ -83,11 +140,11 @@ body {
   height: 10px;
 }
 ::-webkit-scrollbar-track {
-  background: #0a0e13;
+  background: var(--theme-scroll-track);
 }
 ::-webkit-scrollbar-thumb {
-  background: #223040;
-  border: 2px solid #0a0e13;
+  background: var(--theme-scroll-thumb);
+  border: 2px solid var(--theme-scroll-track);
 }
 
 /* 选项点击的按压反馈 */
@@ -110,13 +167,13 @@ body {
 .skeleton {
   position: relative;
   overflow: hidden;
-  background: #121a23;
+  background: var(--theme-skeleton);
 }
 .skeleton::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+  background: linear-gradient(90deg, transparent, var(--theme-skeleton-shine), transparent);
   animation: sweep 1.4s linear infinite;
 }
 

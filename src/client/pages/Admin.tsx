@@ -11,6 +11,7 @@ import {
 } from '@phosphor-icons/react'
 import Logo from '../components/Logo'
 import ChangePassword from '../components/ChangePassword'
+import ThemeToggle from '../components/ThemeToggle'
 import { api, apiDelete, apiGet, apiPatch, apiPost } from '../lib/api'
 import { useAuth } from '../lib/auth'
 
@@ -21,7 +22,7 @@ const inputCls =
 const btnSm =
   'press inline-flex items-center gap-1 border border-line2 px-3 py-1.5 text-xs text-fg/85 transition hover:border-accent/60 hover:text-accent'
 const btnPrimary =
-  'press inline-flex items-center gap-1.5 bg-accent px-4 py-2 text-sm font-semibold text-ink transition hover:bg-[#62efd3] disabled:opacity-60'
+  'press inline-flex items-center gap-1.5 bg-accent px-4 py-2 text-sm font-semibold text-on-accent transition hover:bg-accent-hover disabled:opacity-60'
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   return (
@@ -187,7 +188,7 @@ function UsersTab() {
                 <td className="px-4 py-3 text-xs text-fg/80">{u.email}</td>
                 <td className="px-4 py-3 text-xs">{u.role === 'admin' ? '管理员' : '学生'}</td>
                 <td className="px-4 py-3 text-xs">
-                  <span className={u.status === 'active' ? 'text-accent' : 'text-[#ff9c9c]'}>
+                  <span className={u.status === 'active' ? 'text-accent' : 'text-danger-soft'}>
                     {u.status === 'active' ? '正常' : '已停用'}
                   </span>
                 </td>
@@ -211,7 +212,7 @@ function UsersTab() {
                           {u.status === 'active' ? '停用' : '启用'}
                         </button>
                         {u.role !== 'admin' && (
-                          <button onClick={() => removeUser(u)} className={`${btnSm} hover:border-[#ff6b6b]/60 hover:text-[#ff9c9c]`}>
+                          <button onClick={() => removeUser(u)} className={`${btnSm} hover:border-danger/60 hover:text-danger-soft`}>
                             <Trash size={13} /> 删除
                           </button>
                         )}
@@ -327,7 +328,7 @@ function KpsTab() {
         <button onClick={() => openEdit('new')} className={btnPrimary}>
           <Plus size={15} weight="bold" /> 新增知识点
         </button>
-        {msg && <span className="text-xs text-[#ff9c9c]">{msg}</span>}
+        {msg && <span className="text-xs text-danger-soft">{msg}</span>}
       </div>
 
       <div className="panel overflow-x-auto">
@@ -355,7 +356,7 @@ function KpsTab() {
                     <button onClick={() => openEdit(k)} className={btnSm}>
                       编辑
                     </button>
-                    <button onClick={() => remove(k)} className={`${btnSm} hover:border-[#ff6b6b]/60 hover:text-[#ff9c9c]`}>
+                    <button onClick={() => remove(k)} className={`${btnSm} hover:border-danger/60 hover:text-danger-soft`}>
                       <Trash size={13} />
                     </button>
                   </div>
@@ -561,7 +562,7 @@ function QuestionsTab() {
         <button onClick={openNew} className={btnPrimary} disabled={kps.length === 0}>
           <Plus size={15} weight="bold" /> 新增题目
         </button>
-        {msg && <span className="text-xs text-[#ff9c9c]">{msg}</span>}
+        {msg && <span className="text-xs text-danger-soft">{msg}</span>}
       </div>
 
       <div className="space-y-2.5">
@@ -576,7 +577,7 @@ function QuestionsTab() {
                 <button onClick={() => openEdit(q)} className={btnSm}>
                   编辑
                 </button>
-                <button onClick={() => remove(q)} className={`${btnSm} hover:border-[#ff6b6b]/60 hover:text-[#ff9c9c]`}>
+                <button onClick={() => remove(q)} className={`${btnSm} hover:border-danger/60 hover:text-danger-soft`}>
                   <Trash size={13} />
                 </button>
               </div>
@@ -660,7 +661,7 @@ function QuestionsTab() {
                         name="judge-ans"
                         checked={form.answer[0] === i}
                         onChange={() => setForm({ ...form, answer: [i] })}
-                        className="accent-[#3ee6c4]"
+                        className="accent-accent"
                       />
                       {o}
                     </label>
@@ -683,7 +684,7 @@ function QuestionsTab() {
                           setForm({ ...form, answer: [i] })
                         }
                       }}
-                      className="h-4 w-4 shrink-0 accent-[#3ee6c4]"
+                      className="h-4 w-4 shrink-0 accent-accent"
                     />
                     <span className="font-mono text-xs text-dim">{String.fromCharCode(65 + i)}</span>
                     <input
@@ -706,7 +707,7 @@ function QuestionsTab() {
                           })
                         }}
                         aria-label="删除选项"
-                        className="text-dim hover:text-[#ff9c9c]"
+                        className="text-dim hover:text-danger-soft"
                       >
                         <X size={15} />
                       </button>
@@ -845,7 +846,7 @@ function AssetsTab() {
                 >
                   复制地址
                 </button>
-                <button onClick={() => remove(a)} className={`${btnSm} hover:border-[#ff6b6b]/60 hover:text-[#ff9c9c]`}>
+                <button onClick={() => remove(a)} className={`${btnSm} hover:border-danger/60 hover:text-danger-soft`}>
                   <Trash size={13} />
                 </button>
               </div>
@@ -889,7 +890,8 @@ export default function Admin() {
             <Logo size={26} />
             <span className="text-sm font-semibold tracking-wide">格物 · 管理后台</span>
           </Link>
-          <div className="flex items-center gap-4 text-sm">
+          <div className="flex items-center gap-3 text-sm sm:gap-4">
+            <ThemeToggle />
             <Link to="/app" className="hidden text-dim transition hover:text-fg sm:inline">
               题库
             </Link>

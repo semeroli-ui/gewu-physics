@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,6 +7,15 @@
     <meta name="description" content="格物 · 物理知识点题库：以知识点为纲的物理刷题与错题解析工具。" />
     <title>格物 · 物理知识点题库</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      // 首屏前应用已保存的主题，避免闪一下暗色
+      ;(function () {
+        try {
+          var t = localStorage.getItem('gewu-theme')
+          if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t)
+        } catch (e) {}
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

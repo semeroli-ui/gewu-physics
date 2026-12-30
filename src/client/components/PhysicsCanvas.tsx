@@ -2,8 +2,26 @@ import { useEffect, useRef } from 'react'
 
 /**
  * 物理实验演示画布：抛体运动轨迹 + 速度矢量
- * 纯 canvas 实现，支持 prefers-reduced-motion（静态展示一条轨迹）
+ * - 纯 canvas 实现，支持 prefers-reduced-motion（静态展示一条轨迹）
+ * - 颜色取自 CSS 变量，随浅色 / 暗黑主题切换自动重绘
  */
+function readThemeColors() {
+  const cs = getComputedStyle(document.documentElement)
+  const get = (name: string) => cs.getPropertyValue(name).trim()
+  const accent = get('--theme-accent') || '#3ee6c4'
+  const hex = accent.replace('#', '')
+  const full = hex.length === 3 ? hex.split('').map((c) => c + c).join('') : hex
+  const r = parseInt(full.slice(0, 2), 16) || 62
+  const g = parseInt(full.slice(2, 4), 16) || 230
+  const b = parseInt(full.slice(4, 6), 16) || 196
+  return {
+    accent,
+    accentRgb: `${r}, ${g}, ${b}`,
+    soft: get('--theme-canvas-soft') || 'rgba(255,255,255,0.065)',
+    vector: get('--theme-canvas-vector') || 'rgba(233,238,243,0.55)',
+  }
+}
+
 export default function PhysicsCanvas({ className = '' }: { className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
 
@@ -19,6 +37,7 @@ export default function PhysicsCanvas({ className = '' }: { className?: string }
     let w = 0
     let h = 0
     let raf = 0
+    let colors = readThemeColors()
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect()
@@ -29,14 +48,15 @@ export default function PhysicsCanvas({ className = '' }: { className?: string }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     }
     resize()
-    const ro = new ResizeObserver(() => {
-      resize()
-      // 减少动效模式没有循环帧，尺寸变化（含首次回调）后需要手动重绘
-      if (reduce) draw()
-    })
-    ro.observe(canvas)
 
-    interface P { x: number; y: number; vx: number; vy: number; trail: { x: number; y: number }[]; t: number }
+    interface P {
+      x: number
+      y: number
+      vx: number
+      vy: number
+      trail: { x: number; y: number }[]
+      t: number
+    }
     let p: P = spawn()
     let lastT = 0
     let acc = 0
@@ -64,8 +84,8 @@ export default function PhysicsCanvas({ className = '' }: { className?: string }
       const cy = h * 0.42
       for (let i = 1; i <= 4; i++) {
         ctx.beginPath()
-        ctx.arc(cx, cy, (Math.min(w, h) * 0.12) * i, 0, Math.PI * 2)
-        ctx.strokeStyle = 'rgba(255,255,255,0.045)'
+        ctx.arc(cx, cy, Math.min(w, h) * 0.12 * i, 0, Math.PI * 2)
+        ctx.strokeStyle = colors.soft
         ctx.lineWidth = 1
         ctx.stroke()
       }
@@ -77,7 +97,7 @@ export default function PhysicsCanvas({ className = '' }: { className?: string }
           ctx.beginPath()
           ctx.moveTo(p.trail[i - 1].x, p.trail[i - 1].y)
           ctx.lineTo(p.trail[i].x, p.trail[i].y)
-          ctx.strokeStyle = `rgba(62, 230, 196, ${0.15 + a * 0.75})`
+          ctx.strokeStyle = `rgba(${colors.accentRgb}, ${0.15 + a * 0.75})`
           ctx.lineWidth = 1 + a * 1.4
           ctx.stroke()
         }
@@ -86,8 +106,8 @@ export default function PhysicsCanvas({ className = '' }: { className?: string }
       // 粒子
       ctx.beginPath()
       ctx.arc(p.x, p.y, 5, 0, Math.PI * 2)
-      ctx.fillStyle = '#3ee6c4'
-      ctx.shadowColor = 'rgba(62,230,196,0.9)'
+      ctx.fillStyle = colors.accent
+      ctx.shadowColor = colors.accent
       ctx.shadowBlur = 22
       ctx.fill()
       ctx.shadowBlur = 0
@@ -100,21 +120,19 @@ export default function PhysicsCanvas({ className = '' }: { className?: string }
       ctx.beginPath()
       ctx.moveTo(p.x, p.y)
       ctx.lineTo(p.x + vx * scale, p.y + vy * scale)
-      ctx.strokeStyle = 'rgba(233, 238, 243, 0.55)'
+      ctx.strokeStyle = colors.vector
       ctx.lineWidth = 1.2
       ctx.stroke()
 
-      // 落地虚线
+      // 地面虚线
       ctx.beginPath()
       ctx.setLineDash([3, 6])
       ctx.moveTo(0, h * 0.86)
       ctx.lineTo(w, h * 0.86)
-      ctx.strokeStyle = 'rgba(255,255,255,0.08)'
+      ctx.strokeStyle = colors.soft
       ctx.lineWidth = 1
       ctx.stroke()
       ctx.setLineDash([])
-
-
     }
 
     function loop(now: number) {
@@ -133,6 +151,20 @@ export default function PhysicsCanvas({ className = '' }: { className?: string }
       raf = requestAnimationFrame(loop)
     }
 
+    const ro = new ResizeObserver(() => {
+      resize()
+      // 减少动效模式没有循环帧，尺寸变化（含首次回调）后需要手动重绘
+      if (reduce) draw()
+    })
+    ro.observe(canvas)
+
+    // 主题切换时刷新颜色并重绘
+    const mo = new MutationObserver(() => {
+      colors = readThemeColors()
+      if (reduce) draw()
+    })
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+
     if (reduce) {
       // 静态：画出完整轨迹
       for (let i = 0; i < 80; i++) step(0.012)
@@ -144,6 +176,7 @@ export default function PhysicsCanvas({ className = '' }: { className?: string }
     return () => {
       cancelAnimationFrame(raf)
       ro.disconnect()
+      mo.disconnect()
     }
   }, [])
 

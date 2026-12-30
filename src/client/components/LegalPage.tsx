@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft } from '@phosphor-icons/react'
 import Logo from './Logo'
+import ThemeToggle from './ThemeToggle'
 
 export default function LegalPage({
   title,
@@ -22,9 +23,12 @@ export default function LegalPage({
             <Logo size={28} />
             <span className="text-sm font-semibold tracking-wide">格物 · 物理知识点题库</span>
           </Link>
-          <Link to="/" className="inline-flex items-center gap-1.5 text-sm text-dim transition hover:text-fg">
-            <ArrowLeft size={15} /> 返回首页
-          </Link>
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
+            <Link to="/" className="inline-flex items-center gap-1.5 text-sm text-dim transition hover:text-fg">
+              <ArrowLeft size={15} /> 返回首页
+            </Link>
+          </div>
         </div>
       </div>
 

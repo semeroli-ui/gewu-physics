@@ -12,6 +12,7 @@ import {
 } from '@phosphor-icons/react'
 import Logo from '../components/Logo'
 import ChangePassword from '../components/ChangePassword'
+import ThemeToggle from '../components/ThemeToggle'
 import { apiDelete, apiGet, apiPost } from '../lib/api'
 import { useAuth } from '../lib/auth'
 
@@ -313,7 +314,7 @@ export default function Practice() {
           <div className="mt-7 flex flex-wrap justify-center gap-3">
             <button
               onClick={restart}
-              className="press inline-flex items-center gap-2 bg-accent px-5 py-2.5 text-sm font-semibold text-ink"
+              className="press inline-flex items-center gap-2 bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent"
             >
               <ArrowClockwise size={16} /> 再来一轮
             </button>
@@ -380,7 +381,7 @@ export default function Practice() {
               let cls = 'border-line2 bg-ink text-fg hover:border-accent/50'
               if (submitted) {
                 if (isAns) cls = 'border-accent bg-accent/10 text-fg'
-                else if (picked) cls = 'border-[#ff6b6b]/70 bg-[#ff6b6b]/10 text-[#ffd0d0]'
+                else if (picked) cls = 'border-danger/70 bg-danger/10 text-danger-soft'
                 else cls = 'border-line bg-ink text-dim'
               } else if (picked) {
                 cls = 'border-accent bg-accent/10 text-fg'
@@ -399,7 +400,7 @@ export default function Practice() {
                   <span className="leading-6">{opt}</span>
                   {submitted && isAns && <CheckCircle size={18} className="ml-auto mt-1 shrink-0 text-accent" />}
                   {submitted && picked && !isAns && (
-                    <XCircle size={18} className="ml-auto mt-1 shrink-0 text-[#ff6b6b]" />
+                    <XCircle size={18} className="ml-auto mt-1 shrink-0 text-danger" />
                   )}
                 </button>
               )
@@ -415,7 +416,7 @@ export default function Practice() {
               className={`mt-5 border px-4 py-3 text-sm ${
                 correct
                   ? 'border-accent/50 bg-accent/10 text-accent'
-                  : 'border-[#ff6b6b]/50 bg-[#ff6b6b]/10 text-[#ff9c9c]'
+                  : 'border-danger/50 bg-danger/10 text-danger-soft'
               }`}
             >
               {correct
@@ -436,14 +437,14 @@ export default function Practice() {
               <button
                 onClick={submit}
                 disabled={selected.length === 0}
-                className="press inline-flex items-center gap-2 bg-accent px-6 py-2.5 text-sm font-semibold text-ink transition hover:bg-[#62efd3] disabled:cursor-not-allowed disabled:bg-line2 disabled:text-dim"
+                className="press inline-flex items-center gap-2 bg-accent px-6 py-2.5 text-sm font-semibold text-on-accent transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-line2 disabled:text-dim"
               >
                 提交答案
               </button>
             ) : (
               <button
                 onClick={next}
-                className="press inline-flex items-center gap-2 bg-accent px-6 py-2.5 text-sm font-semibold text-ink transition hover:bg-[#62efd3]"
+                className="press inline-flex items-center gap-2 bg-accent px-6 py-2.5 text-sm font-semibold text-on-accent transition hover:bg-accent-hover"
               >
                 {qIndex + 1 >= questions.length ? (reviewing ? '完成本轮' : '查看本轮结果') : '下一题'}{' '}
                 <ArrowRight size={16} weight="bold" />
@@ -464,7 +465,8 @@ export default function Practice() {
             <Logo size={26} />
             <span className="text-sm font-semibold tracking-wide">格物 · 题库</span>
           </Link>
-          <div className="flex items-center gap-4 text-sm">
+          <div className="flex items-center gap-3 text-sm sm:gap-4">
+            <ThemeToggle />
             {user?.role === 'admin' && (
               <Link to="/admin" className="hidden text-accent transition hover:text-fg sm:inline">
                 管理后台
@@ -557,7 +559,7 @@ export default function Practice() {
           </div>
 
           {err && (
-            <div className="mb-4 border border-[#ff6b6b]/40 bg-[#ff6b6b]/10 px-4 py-3 text-sm text-[#ff9c9c]">
+            <div className="mb-4 border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger-soft">
               {err}
             </div>
           )}
@@ -594,7 +596,7 @@ export default function Practice() {
                 <button
                   onClick={startReview}
                   disabled={!wrong || wrong.length === 0}
-                  className="press inline-flex items-center gap-2 bg-accent px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-[#62efd3] disabled:cursor-not-allowed disabled:bg-line2 disabled:text-dim"
+                  className="press inline-flex items-center gap-2 bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-line2 disabled:text-dim"
                 >
                   重做全部错题 {wrong ? `（${wrong.length}）` : ''}
                 </button>
@@ -610,7 +612,7 @@ export default function Practice() {
                   <div key={w.id} className="panel p-5">
                     <div className="flex flex-wrap items-center gap-2 text-[11px] text-dim">
                       <span className="border border-line2 px-1.5 py-0.5 font-mono text-fg">{TYPE_LABEL[w.type]}</span>
-                      <span className="text-[#ff9c9c]">答错 {w.wrongCount} 次</span>
+                      <span className="text-danger-soft">答错 {w.wrongCount} 次</span>
                       <div className="ml-auto flex gap-1.5">
                         <button
                           onClick={() => toggleFav(w.id)}
@@ -623,7 +625,7 @@ export default function Practice() {
                         </button>
                         <button
                           onClick={() => removeWrong(w.id)}
-                          className="press inline-flex items-center gap-1 border border-line2 px-2 py-1 text-dim transition hover:border-[#ff6b6b]/60 hover:text-[#ff9c9c]"
+                          className="press inline-flex items-center gap-1 border border-line2 px-2 py-1 text-dim transition hover:border-danger/60 hover:text-danger-soft"
                         >
                           <Trash size={13} /> 移出
                         </button>

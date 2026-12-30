@@ -49,7 +49,7 @@ export default function ChangePassword({ onClose }: { onClose: () => void }) {
         {ok ? (
           <div className="mt-6">
             <p className="text-sm text-accent">密码已更新，下次请使用新密码登录。</p>
-            <button onClick={onClose} className="press mt-5 w-full bg-accent py-2.5 text-sm font-semibold text-ink">
+            <button onClick={onClose} className="press mt-5 w-full bg-accent py-2.5 text-sm font-semibold text-on-accent">
               好的
             </button>
           </div>
@@ -81,11 +81,11 @@ export default function ChangePassword({ onClose }: { onClose: () => void }) {
                 onChange={(e) => setNext(e.target.value)}
               />
             </div>
-            {error && <div className="text-xs text-[#ff9c9c]">{error}</div>}
+            {error && <div className="text-xs text-danger-soft">{error}</div>}
             <button
               type="submit"
               disabled={busy}
-              className="press w-full bg-accent py-2.5 text-sm font-semibold text-ink transition hover:bg-[#62efd3] disabled:opacity-60"
+              className="press w-full bg-accent py-2.5 text-sm font-semibold text-on-accent transition hover:bg-accent-hover disabled:opacity-60"
             >
               {busy ? '提交中…' : '确认修改'}
             </button>
