@@ -124,32 +124,19 @@ git config --global user.email "你的邮箱"
 npx wrangler login
 ```
 
-### 2. 创建 D1 数据库、KV 命名空间、R2 存储桶
+### 2. Cloudflare 资源已创建并写入配置
 
-```bash
-npx wrangler d1 create gewu-db
-npx wrangler kv namespace create SESSIONS
-npx wrangler r2 bucket create gewu-assets
-```
+以下资源已经建好，ID 已填进 `wrangler.toml`，不需要重复创建：
 
-把输出里的 ID 填进 `wrangler.toml`：
+| 资源 | 名称 | ID / 说明 | 绑定变量 |
+| --- | --- | --- | --- |
+| D1 数据库 | `gewu-db` | `2c0335d4-0faf-471c-a7ce-2bacb6b13c79` | `DB` |
+| KV 命名空间 | `GEWUSESSIONS` | `b62ee8f90fbe4dd496dba7138cdd3f40` | `SESSIONS` |
+| R2 存储桶 | `gewu-assets` | — | `BUCKET` |
 
-```toml
-[[d1_databases]]
-binding = "DB"
-database_name = "gewu-db"
-database_id = "上一步返回的 database_id"   # 替换 REPLACE_WITH_D1_DATABASE_ID
-
-[[kv_namespaces]]
-binding = "SESSIONS"
-id = "上一步返回的 id"                       # 替换 REPLACE_WITH_KV_NAMESPACE_ID
-
-[[r2_buckets]]
-binding = "BUCKET"
-bucket_name = "gewu-assets"
-```
-
+> 注意：KV 在控制台里的名字是 `GEWUSESSIONS`，但 Worker 里的绑定名仍是 `SESSIONS`（代码通过 `env.SESSIONS` 访问），两者不冲突，不需要改代码。
 > 绑定变量名必须保持 `DB`、`SESSIONS`、`BUCKET` 不变，否则后端读不到。
+> R2 桶名请确认是 `gewu-assets`；如果建的是其他名字，改 `wrangler.toml` 里的 `bucket_name` 即可。
 
 ### 3. 初始化线上数据库
 
