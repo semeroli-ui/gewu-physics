@@ -5,6 +5,7 @@
 - 技术栈：Cloudflare Workers + Hono（API）+ D1（数据）+ KV（会话）+ R2（图片资源）+ Vite + React 19 + Tailwind CSS v4
 - 设计语言：实验室仪器面板 · 暗黑科技，单一电光青强调色，全直角体系，数字与公式使用 Geist Mono
 - 双主题：暗黑（默认，强调色 `#3ee6c4`）/ 浅色（强调色 `#0a7f6c`），右上角太阳 / 月亮按钮切换，选择记在 localStorage（`gewu-theme`），首屏无闪烁
+- 服务联系邮箱：soralabe@foxmail.com（已展示在落地页页脚、隐私政策、服务条款）
 
 ---
 

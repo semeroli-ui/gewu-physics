@@ -19,6 +19,7 @@ export default function Terms() {
         <h2>二、账号与注册</h2>
         <ul>
           <li>你应提供真实、有效的注册信息，并妥善保管账号与密码。</li>
+          <li>账号问题（忘记密码、注销等）可通过服务联系邮箱 soralabe@foxmail.com 联系管理员处理。</li>
           <li>注册或登录前，必须先勾选同意本条款与《隐私政策》。</li>
           <li>因你保管不善导致账号被他人使用，后果由你自行承担；发现异常请及时修改密码。</li>
           <li>管理员有权对违规账号进行停用或删除处理。</li>
@@ -61,7 +62,13 @@ export default function Terms() {
 
       <section>
         <h2>七、联系我们</h2>
-        <p>对本条款有任何疑问，请通过管理员账号或注册邮箱联系本站管理员。</p>
+        <p>对本条款有任何疑问，欢迎通过服务联系邮箱联系我们：</p>
+        <p>
+          服务联系邮箱：
+          <a href="mailto:soralabe@foxmail.com" className="text-accent underline underline-offset-2 hover:text-fg">
+            soralabe@foxmail.com
+          </a>
+        </p>
       </section>
     </LegalPage>
   )

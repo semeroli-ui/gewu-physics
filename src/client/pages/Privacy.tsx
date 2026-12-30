@@ -60,7 +60,7 @@ export default function Privacy() {
         <h2>六、你的权利</h2>
         <ul>
           <li>你可以在登录后查看与修改自己的账号密码。</li>
-          <li>你可以联系管理员查询、更正或删除你的账号与相关数据。</li>
+          <li>你可以通过服务联系邮箱 soralabe@foxmail.com 联系管理员查询、更正或删除你的账号与相关数据。</li>
           <li>如你不同意本政策，请勿注册或使用本服务。</li>
         </ul>
       </section>
@@ -69,15 +69,20 @@ export default function Privacy() {
         <h2>七、未成年人保护</h2>
         <p>
           若你未满 18 周岁，请在监护人陪同下阅读本政策并使用本服务；监护人发现未成年人未经同意
-          提供信息的，可联系管理员删除相关账号。
+          提供信息的，可发送邮件至 soralabe@foxmail.com 联系管理员删除相关账号。
         </p>
       </section>
 
       <section>
         <h2>八、政策更新与联系方式</h2>
         <p>
-          本政策更新后会在本页面公布并标注更新时间。对隐私政策有疑问，请联系本站管理员（注册邮箱
-          或管理员账号 admin 所在站点）。
+          本政策更新后会在本页面公布并标注更新时间。对隐私政策有任何疑问，可通过服务联系邮箱联系我们。
+        </p>
+        <p>
+          服务联系邮箱：
+          <a href="mailto:soralabe@foxmail.com" className="text-accent underline underline-offset-2 hover:text-fg">
+            soralabe@foxmail.com
+          </a>
         </p>
       </section>
     </LegalPage>

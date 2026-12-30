@@ -280,6 +280,15 @@ export default function Landing() {
             <p className="mt-3 max-w-[36ch] text-xs leading-relaxed text-dim">
               一个轻量的物理刷题工具，数据存储在 Cloudflare 全球网络。
             </p>
+            <p className="mt-2 text-xs text-dim">
+              服务联系邮箱：
+              <a
+                href="mailto:soralabe@foxmail.com"
+                className="text-fg/85 underline underline-offset-2 transition hover:text-accent"
+              >
+                soralabe@foxmail.com
+              </a>
+            </p>
           </div>
           <div className="flex gap-12 text-sm">
             <div className="space-y-2">
