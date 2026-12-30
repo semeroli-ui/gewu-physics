@@ -1,0 +1,130 @@
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+/*
+  设计语言：实验室仪器面板 · 暗黑科技
+  - 单一强调色：电光青 #3ee6c4（全站锁定）
+  - 全直角体系（radius = 0，交互元素除外无圆角）
+  - 数字与公式使用等宽字体 Geist Mono
+*/
+
+@theme {
+  --color-ink: #07090c;
+  --color-panel: #0c1117;
+  --color-panel2: #111923;
+  --color-fg: #e9eef3;
+  --color-dim: #8b96a3;
+  --color-line: #1b2531;
+  --color-line2: #26323f;
+  --color-accent: #3ee6c4;
+  --color-accent-dim: #1aa78b;
+
+  --font-sans: "Geist Variable", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+html {
+  color-scheme: dark;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--color-ink);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+::selection {
+  background: rgba(62, 230, 196, 0.25);
+  color: #fff;
+}
+
+/* 细网格背景（仪器图纸感） */
+.lab-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.lab-grid-fade {
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 30%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 30%, transparent 100%);
+}
+
+/* 面板 */
+.panel {
+  background: var(--color-panel);
+  border: 1px solid var(--color-line);
+}
+
+.panel-hover:hover {
+  border-color: rgba(62, 230, 196, 0.45);
+}
+
+/* 强调色文本微光 */
+.accent-glow {
+  text-shadow: 0 0 24px rgba(62, 230, 196, 0.45);
+}
+
+/* 焦点可见性（a11y） */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* 滚动条 */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #0a0e13;
+}
+::-webkit-scrollbar-thumb {
+  background: #223040;
+  border: 2px solid #0a0e13;
+}
+
+/* 选项点击的按压反馈 */
+.press:active {
+  transform: translateY(1px) scale(0.995);
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.pulse-dot {
+  animation: pulse-dot 1.8s ease-in-out infinite;
+}
+
+@keyframes sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: #121a23;
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+  animation: sweep 1.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,31 @@
+name = "gewu-physics"
+main = "src/worker/index.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+# 前端构建产物（Vite build → dist）由 Workers 静态资源托管
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = true
+
+# 管理员初始账号由 db/seed.sql 写入（admin / Gewu@2026），首次登录后请立即在后台改密码
+
+# 本地开发：wrangler dev 会用本地模拟的 D1/KV/R2，无需真实 ID。
+# 部署前请按 README 执行 `wrangler d1 create` / `wrangler kv namespace create` / `wrangler r2 bucket create`
+# 并把返回的 ID 替换到下面。
+[[d1_databases]]
+binding = "DB"
+database_name = "gewu-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[[kv_namespaces]]
+binding = "SESSIONS"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "gewu-assets"
+
+# 本地开发时 wrangler 会自动读取 .dev.vars（已 gitignore）
