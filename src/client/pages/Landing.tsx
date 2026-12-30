@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight, BookOpenText, ChartBar, Lightning, ShieldCheck } from '@phosphor-icons/react'
 import Logo from '../components/Logo'
-import PhysicsCanvas from '../components/PhysicsCanvas'
+import HeroLoginScene from '../components/HeroLoginScene'
 import ThemeToggle from '../components/ThemeToggle'
 import { apiGet } from '../lib/api'
 import { useAuth } from '../lib/auth'
@@ -15,12 +15,10 @@ interface Overview {
 
 const btnPrimary =
   'inline-flex items-center justify-center gap-2 bg-accent px-6 py-3 text-sm font-semibold text-on-accent transition hover:bg-accent-hover press'
-const btnGhost =
-  'inline-flex items-center justify-center gap-2 border border-line2 px-6 py-3 text-sm font-medium text-fg transition hover:border-accent/60 hover:text-accent press'
-
 export default function Landing() {
   const { user } = useAuth()
   const [overview, setOverview] = useState<Overview | null>(null)
+  const [atHero, setAtHero] = useState(true)
 
   useEffect(() => {
     apiGet<Overview>('/api/public/overview')
@@ -28,95 +26,54 @@ export default function Landing() {
       .catch(() => setOverview(null))
   }, [])
 
+  useEffect(() => {
+    const onScroll = () => setAtHero(window.scrollY < window.innerHeight * 0.65)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
   const startHref = user ? '/app' : '/register'
 
   return (
     <div className="min-h-[100dvh] bg-ink text-fg">
-      {/* 顶部导航：单行，64px */}
-      <header className="fixed inset-x-0 top-0 z-50 border-b border-line bg-ink/85 backdrop-blur-md">
+      {/* 顶部导航：单行，64px；停在页首时切换为适配青绿场景的浅色玻璃态 */}
+      <header className={`fixed inset-x-0 top-0 z-50 border-b transition-all duration-300 ${atHero ? 'hero-header' : 'border-line bg-ink/85 backdrop-blur-md'}`}>
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 md:px-8">
           <Link to="/" className="flex items-center gap-2.5">
             <Logo size={30} />
-            <span className="text-[15px] font-semibold tracking-wide">格物</span>
+            <span className="hero-nav-brand text-[15px] font-semibold tracking-wide">格物</span>
             <span className="hidden font-mono text-[10px] tracking-[0.22em] text-dim sm:inline">
               PHYSICS LAB
             </span>
           </Link>
           <nav className="hidden items-center gap-7 text-sm text-dim md:flex">
-            <a href="#knowledge" className="transition hover:text-fg">
+            <a href="#knowledge" className="hero-nav-link transition hover:text-fg">
               知识点
             </a>
-            <a href="#how" className="transition hover:text-fg">
+            <a href="#how" className="hero-nav-link transition hover:text-fg">
               怎么用
             </a>
-            <Link to="/privacy" className="transition hover:text-fg">
+            <Link to="/privacy" className="hero-nav-link transition hover:text-fg">
               隐私政策
             </Link>
           </nav>
           <div className="flex items-center gap-3 sm:gap-4">
             <ThemeToggle />
             {!user && (
-              <Link to="/login" className="text-sm text-dim transition hover:text-fg">
+              <Link to="/login" className="hero-nav-login text-sm text-dim transition hover:text-fg">
                 登录
               </Link>
             )}
-            <Link to={startHref} className="bg-accent px-4 py-2 text-sm font-semibold text-on-accent transition hover:bg-accent-hover press">
+            <Link to={startHref} className="hero-nav-cta bg-accent px-4 py-2 text-sm font-semibold text-on-accent transition hover:bg-accent-hover press">
               开始刷题
             </Link>
           </div>
         </div>
       </header>
 
-      {/* Hero：非对称分栏 */}
-      <section className="relative flex min-h-[100dvh] items-center overflow-hidden pt-16">
-        <div className="lab-grid lab-grid-fade absolute inset-0" aria-hidden="true" />
-        <div className="relative mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-12 px-5 py-14 md:px-8 lg:grid-cols-12 lg:gap-8">
-          <div className="lg:col-span-6">
-            <div className="mb-5 font-mono text-[11px] tracking-[0.24em] text-accent uppercase">
-              PHYSICS · KNOWLEDGE BASE
-            </div>
-            <h1 className="text-5xl leading-[1.06] font-semibold tracking-tight text-balance md:text-6xl lg:text-7xl">
-              格物致知，
-              <br />
-              <span className="accent-glow text-accent">一题一得</span>。
-            </h1>
-            <p className="mt-6 max-w-[26rem] text-base leading-relaxed text-dim">
-              按高中物理知识点归类的题库：选一个知识点，逐题作答，即时看解析。
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link to={startHref} className={btnPrimary}>
-                开始刷题 <ArrowRight size={16} weight="bold" />
-              </Link>
-              <a href="#knowledge" className={btnGhost}>
-                浏览知识点
-              </a>
-            </div>
-          </div>
-
-          <div className="lg:col-span-6">
-            <div className="panel relative aspect-[4/3] w-full overflow-hidden lg:aspect-[5/4]">
-              <PhysicsCanvas className="absolute inset-0 h-full w-full" />
-              <div className="pointer-events-none absolute left-4 top-4 font-mono text-[10px] tracking-[0.2em] text-dim uppercase">
-                SIMULATION · PROJECTILE
-              </div>
-              <div className="absolute inset-x-0 bottom-0 flex items-stretch divide-x divide-line border-t border-line bg-ink/70 backdrop-blur-sm">
-                <div className="flex-1 px-4 py-3">
-                  <div className="font-mono text-xl leading-none text-fg">{overview?.knowledgePoints?.length ?? '—'}</div>
-                  <div className="mt-1 text-[11px] text-dim">知识点</div>
-                </div>
-                <div className="flex-1 px-4 py-3">
-                  <div className="font-mono text-xl leading-none text-fg">{overview?.questionCount ?? '—'}</div>
-                  <div className="mt-1 text-[11px] text-dim">题目</div>
-                </div>
-                <div className="flex-1 px-4 py-3">
-                  <div className="font-mono text-xl leading-none text-accent">3</div>
-                  <div className="mt-1 text-[11px] text-dim">题型</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* 页首：济南城市青绿动态登录场景 */}
+      <HeroLoginScene overview={overview} />
 
       {/* Bento 功能网格 */}
       <section className="relative mx-auto max-w-7xl px-5 py-20 md:px-8 md:py-28">
